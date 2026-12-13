@@ -16,8 +16,8 @@ export default function Portal() {
   const d = r?.data;
   const due = d ? d.invoices.filter((i) => ['unpaid', 'partial'].includes(i.status)).reduce((t, i) => t + Number(i.amount) - Number(i.discount) - Number(i.paid), 0) : 0;
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="admin-shell">
+      <header className="glass-bar sticky top-0 z-30">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2 font-bold"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white"><GraduationCap size={18} /></span>Student portal</div>
           <div className="flex items-center gap-3 text-sm"><span className="text-slate-500">{user.name}</span><button className="flex items-center gap-1 text-slate-600" onClick={() => { logout(); nav('/login'); }}><LogOut size={15} /> Log out</button></div>

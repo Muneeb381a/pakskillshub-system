@@ -86,7 +86,7 @@ export default function Courses() {
           ))}
         </Table>
       )}
-      <PageHeader title="Batches" actions={isAdmin && <button className="btn-primary" onClick={() => setBf({})}>+ New batch</button>} />
+      <PageHeader title="Batches" className="mt-10" actions={isAdmin && <button className="btn-primary" onClick={() => setBf({})}>+ New batch</button>} />
       {lb ? <Loading /> : (
         <Table head={['Batch', 'Schedule', 'Starts', 'Teacher', 'Seats', 'Admissions', 'Status', '']} empty={b?.data?.length ? null : 'No batches yet. Create one so students can be enrolled.'}>
           {(b?.data || []).map((x) => (

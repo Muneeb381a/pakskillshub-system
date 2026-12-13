@@ -20,7 +20,7 @@ export default function Login() {
     } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
   };
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-50 to-sky-50 p-4">
+    <div className="admin-shell flex items-center justify-center p-4">
       <form onSubmit={submit} className="card w-full max-w-sm space-y-4 p-7">
         <div className="text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-600 text-white"><GraduationCap /></div>

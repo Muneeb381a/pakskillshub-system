@@ -23,7 +23,7 @@ export default function ChangePassword() {
     } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
   };
   return (
-    <div className="flex min-h-screen items-center justify-center bg-emerald-50 p-4">
+    <div className="admin-shell flex items-center justify-center p-4">
       <form onSubmit={submit} className="card w-full max-w-sm space-y-4 p-7">
         <h1 className="text-lg font-bold">Change your password</h1>
         {user?.must_change_password && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">You are using a temporary password. Please set your own to continue.</p>}

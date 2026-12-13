@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { X, Loader2 } from 'lucide-react';
+import { navFor } from '../nav.js';
 
 export const money = (n) => `Rs ${Math.round(Number(n || 0)).toLocaleString('en-PK')}`;
 export const dt = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
@@ -40,8 +42,8 @@ export function Modal({ title, onClose, children, wide, footer }) {
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
   }, [onClose]);
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`card my-8 w-full ${wide ? 'max-w-3xl' : 'max-w-lg'}`}>
+    <div className="no-print fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`card modal-card my-8 w-full ${wide ? 'max-w-3xl' : 'max-w-lg'}`}>
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <h3 className="font-bold text-slate-900">{title}</h3>
           <button onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-100"><X size={18} /></button>
@@ -53,22 +55,37 @@ export function Modal({ title, onClose, children, wide, footer }) {
   );
 }
 
-export function PageHeader({ title, subtitle, actions }) {
+export function PageHeader({ title, subtitle, actions, icon, className = '' }) {
+  const { pathname } = useLocation();
+  const Icon = icon || navFor(pathname)[2];
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-xl font-bold text-slate-900">{title}</h1>{subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}</div>
+    <div className={`mb-5 flex flex-wrap items-center justify-between gap-3 ${className}`}>
+      <div className="flex items-center gap-3">
+        {Icon && <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-sky-600 text-white shadow-lg shadow-emerald-600/25"><Icon size={21} /></span>}
+        <div><h1 className="text-xl font-extrabold tracking-tight text-slate-900">{title}</h1>{subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}</div>
+      </div>
       <div className="flex flex-wrap gap-2">{actions}</div>
     </div>
   );
 }
 
-export function Stat({ label, value, sub, tone = 'green' }) {
-  const c = { green: 'text-emerald-700', red: 'text-red-600', sky: 'text-sky-700', amber: 'text-amber-600' }[tone];
+const STAT_TONES = {
+  green: ['from-emerald-500 to-teal-600', 'text-emerald-700'], red: ['from-rose-500 to-red-600', 'text-red-600'],
+  sky: ['from-sky-500 to-cyan-600', 'text-sky-700'], amber: ['from-amber-400 to-orange-500', 'text-amber-600'],
+};
+export function Stat({ label, value, sub, tone = 'green', icon: Icon }) {
+  const [grad, text] = STAT_TONES[tone] || STAT_TONES.green;
   return (
-    <div className="card p-4">
-      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`mt-1 text-2xl font-bold ${c}`}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-slate-400">{sub}</div>}
+    <div className="card group relative overflow-hidden p-4 transition hover:-translate-y-0.5 hover:shadow-xl">
+      <div className={`pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-gradient-to-br ${grad} opacity-15 blur-xl transition group-hover:opacity-30`} />
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</div>
+          <div className={`mt-1 truncate text-2xl font-extrabold ${text}`}>{value}</div>
+          {sub && <div className="mt-0.5 text-xs text-slate-500">{sub}</div>}
+        </div>
+        {Icon && <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${grad} text-white shadow-md`}><Icon size={19} /></span>}
+      </div>
     </div>
   );
 }
