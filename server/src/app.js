@@ -9,9 +9,10 @@ app.disable('x-powered-by');
 app.use(helmet());
 app.use(compression());
 
-const origins = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+// Accept 'https://site.com/' and 'https://site.com' alike; entries may be separated by commas or spaces.
+const origins = (process.env.CORS_ORIGINS || '').split(/[,\s]+/).map((s) => s.trim().replace(/\/+$/, '').toLowerCase()).filter(Boolean);
 app.use(cors({
-  origin: (origin, cb) => cb(null, !origin || !origins.length || origins.includes(origin)),
+  origin: (origin, cb) => cb(null, !origin || !origins.length || origins.includes(origin.toLowerCase())),
   credentials: false,
 }));
 app.use(express.json({ limit: '1mb' }));
