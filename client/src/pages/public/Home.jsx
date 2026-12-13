@@ -3,7 +3,7 @@ import { Link, useOutletContext } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Clock, BookOpen, ChevronDown, CheckCircle2 } from 'lucide-react';
 import { post, errMsg } from '../../api.js';
-import { Field, Loading, Spinner, money } from '../../components/ui.jsx';
+import { ApiError, Field, Loading, Spinner, money } from '../../components/ui.jsx';
 
 function CourseCard({ c, batches }) {
   const [open, setOpen] = useState(false);
@@ -62,8 +62,8 @@ function InquiryForm({ courses }) {
 }
 
 export default function Home() {
-  const { info } = useOutletContext();
-  if (!info) return <Loading />;
+  const { info, failed } = useOutletContext();
+  if (!info) return failed ? <ApiError /> : <Loading />;
   const i = info.institute;
   return (
     <>

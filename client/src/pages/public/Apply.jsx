@@ -3,12 +3,12 @@ import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CheckCircle2 } from 'lucide-react';
 import { post, errMsg } from '../../api.js';
-import { Field, Loading, Spinner, money } from '../../components/ui.jsx';
+import { ApiError, Field, Loading, Spinner, money } from '../../components/ui.jsx';
 
 const METHODS = [['easypaisa', 'EasyPaisa'], ['jazzcash', 'JazzCash'], ['bank', 'Bank transfer'], ['pay_at_campus', 'Pay at campus']];
 
 export default function Apply() {
-  const { info } = useOutletContext();
+  const { info, failed } = useOutletContext();
   const [sp] = useSearchParams();
   const [f, setF] = useState({
     course_id: sp.get('course') || '', batch_id: '', full_name: '', father_name: '', gender: '', date_of_birth: '', cnic: '', phone: '', whatsapp: '', email: '',
@@ -23,7 +23,7 @@ export default function Apply() {
     if (c) setF((p) => ({ ...p, payment_amount: c.registration_fee }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info]);
-  if (!info) return <Loading />;
+  if (!info) return failed ? <ApiError /> : <Loading />;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const course = info.courses.find((c) => String(c.id) === String(f.course_id));
   const batches = info.batches.filter((b) => String(b.course_id) === String(f.course_id));

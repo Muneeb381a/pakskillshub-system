@@ -4,8 +4,9 @@ import { get } from '../../api.js';
 import { useLoad } from '../../components/ui.jsx';
 
 export default function PublicLayout() {
-  const [d] = useLoad(() => get('/public/info'));
-  const info = d?.data;
+  const [d, loading] = useLoad(() => get('/public/info'));
+  const info = d?.data?.courses ? d.data : null;
+  const failed = !loading && !info;
   const i = info?.institute || {};
   const link = ({ isActive }) => `rounded-lg px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:text-brand-700'}`;
   return (
@@ -25,7 +26,7 @@ export default function PublicLayout() {
           </nav>
         </div>
       </header>
-      <main className="flex-1"><Outlet context={{ info }} /></main>
+      <main className="flex-1"><Outlet context={{ info, failed }} /></main>
       <footer className="bg-slate-900 py-8 text-sm text-slate-300">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-4">
           <div><div className="font-bold text-white">{i.institute_name}</div><div className="mt-1 text-slate-400">{i.institute_tagline}</div></div>

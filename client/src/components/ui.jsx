@@ -119,3 +119,13 @@ export const Print = ({ children }) => (
     <div className="print-area">{children}</div>
   </div>
 );
+
+export function ApiError({ onRetry }) {
+  return (
+    <div className="mx-auto max-w-md px-4 py-16 text-center">
+      <h2 className="text-lg font-bold text-slate-900">Could not reach the server</h2>
+      <p className="mt-2 text-sm text-slate-500">The website could not load its data. Please check your internet and try again. If this keeps happening, contact the institute.</p>
+      <button className="btn-primary mt-4" onClick={onRetry || (() => window.location.reload())}>Try again</button>
+    </div>
+  );
+}
