@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { BookOpen, Clock, Layers, Pencil, Search, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { del, get, post, put, errMsg } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import { catStyle, feeText } from '../../components/public.jsx';
 import { Badge, Field, Loading, Modal, PageHeader, Spinner, Table, day, dt, money, useLoad } from '../../components/ui.jsx';
 
-function CourseForm({ course, onClose, onSaved }) {
+export function CourseForm({ course, onClose, onSaved }) {
   const [f, setF] = useState({ code: '', name: '', category: '', level: 'Beginner', tagline: '', duration_weeks: '', total_hours: '', fee: 0, registration_fee: 0, installments: 3, is_active: false, ...course });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
@@ -32,7 +35,7 @@ function CourseForm({ course, onClose, onSaved }) {
   );
 }
 
-function BatchForm({ batch, courses, teachers, onClose, onSaved }) {
+export function BatchForm({ batch, courses, teachers, onClose, onSaved }) {
   const [f, setF] = useState({ course_id: '', label: '', schedule: '', mode: 'onsite', capacity: 25, room: '', admissions_open: true, status: 'active', ...batch,
     start_date: day(batch?.start_date), end_date: day(batch?.end_date), teacher_id: batch?.teacher_id || '' });
   const [busy, setBusy] = useState(false);
@@ -67,6 +70,8 @@ export default function Courses() {
   const [c, lc, reloadC] = useLoad(() => get('/courses'));
   const [b, lb, reloadB] = useLoad(() => get('/batches'));
   const [t] = useLoad(() => get('/teachers'));
+  const go = useNavigate();
+  const [q, setQ] = useState('');
   const [cf, setCf] = useState(null);
   const [bf, setBf] = useState(null);
   const courses = c?.data || [];
@@ -76,15 +81,45 @@ export default function Courses() {
     <>
       <PageHeader title="Courses" subtitle="Set the fee and tick “open for admission” to show a course on the public website."
         actions={isAdmin && <button className="btn-primary" onClick={() => setCf({})}>+ New course</button>} />
+      <div className="relative mb-4 max-w-xs"><Search size={16} className="absolute left-3 top-2.5 text-slate-400" /><input className="input !pl-9" placeholder="Search courses" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       {lc ? <Loading /> : (
-        <Table head={['Code', 'Course', 'Fee', 'Reg.', 'Inst.', 'Batches', 'Students', 'Status', '']}>
-          {courses.map((x) => (
-            <tr key={x.id}><td className="td text-slate-500">{x.code}</td><td className="td font-medium">{x.name}</td><td className="td">{money(x.fee)}</td><td className="td">{money(x.registration_fee)}</td>
-              <td className="td">{x.installments}</td><td className="td">{x.batches}</td><td className="td">{x.students}</td>
-              <td className="td"><Badge tone={x.is_active ? 'green' : 'slate'}>{x.is_active ? 'Open' : 'Hidden'}</Badge></td>
-              <td className="td whitespace-nowrap text-right">{isAdmin && <><button className="btn-ghost !py-1" onClick={() => setCf(x)}>Edit</button><button className="ml-1 text-xs text-red-600" onClick={() => removeCourse(x)}>Delete</button></>}</td></tr>
-          ))}
-        </Table>
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {courses.filter((x) => !q || `${x.name} ${x.code} ${x.category}`.toLowerCase().includes(q.toLowerCase())).map((x) => {
+            const [Icon, grad] = catStyle(x.category);
+            return (
+              <div key={x.id} role="link" tabIndex={0} onClick={() => go(`/app/courses/${x.id}`)} onKeyDown={(e) => e.key === 'Enter' && go(`/app/courses/${x.id}`)}
+                className="card group flex cursor-pointer flex-col overflow-hidden transition hover:-translate-y-1 hover:shadow-2xl">
+                <div className={`relative bg-gradient-to-br ${grad} p-5 text-white`}>
+                  <Icon className="absolute -right-3 -top-3 opacity-20" size={92} />
+                  <div className="flex items-center justify-between text-[11px] font-semibold">
+                    <span className="rounded-full bg-white/20 px-2.5 py-0.5 backdrop-blur">{x.category || 'Course'}</span>
+                    <span className="rounded-full bg-black/20 px-2.5 py-0.5">{x.is_active ? 'Open' : 'Hidden'}</span>
+                  </div>
+                  <h3 className="mt-3 text-lg font-bold leading-snug">{x.name}</h3>
+                  <div className="text-xs text-white/80">{x.code} · {x.level}</div>
+                </div>
+                <div className="flex flex-1 flex-col p-4">
+                  <p className="line-clamp-2 flex-1 text-sm text-slate-600">{x.tagline || 'No description yet.'}</p>
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                    {x.duration_weeks && <span className="flex items-center gap-1"><Clock size={13} />{x.duration_weeks} wks</span>}
+                    {x.total_hours && <span className="flex items-center gap-1"><BookOpen size={13} />{x.total_hours} hrs</span>}
+                    <span className="flex items-center gap-1"><Layers size={13} />{(x.modules || []).length} modules</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                    {[[x.batches, 'Batches'], [x.students, 'Students'], [x.pending_applications, 'Pending']].map(([n, l]) => <div key={l} className="rounded-lg bg-white/60 py-1.5"><div className="text-base font-extrabold text-slate-900">{n}</div><div className="text-[10px] font-semibold uppercase text-slate-500">{l}</div></div>)}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-200/60 pt-3">
+                    <div className="text-lg font-extrabold text-slate-900">{feeText(x)}</div>
+                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      {isAdmin && <><button title="Edit" className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-emerald-700" onClick={() => setCf(x)}><Pencil size={16} /></button><button title="Delete" className="rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-red-600" onClick={() => removeCourse(x)}><Trash2 size={16} /></button></>}
+                      <Link to={`/app/courses/${x.id}`} className="ml-1 text-sm font-semibold text-emerald-700">Open →</Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
       <PageHeader title="Batches" className="mt-10" actions={isAdmin && <button className="btn-primary" onClick={() => setBf({})}>+ New batch</button>} />
       {lb ? <Loading /> : (
