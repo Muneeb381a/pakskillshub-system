@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-const api = axios.create({ baseURL: `${import.meta.env.VITE_API_URL || ''}/api` });
+// Tolerate a trailing slash in VITE_API_URL (https://host/ would otherwise produce //api and a redirect without CORS headers).
+const ROOT = String(import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const api = axios.create({ baseURL: `${ROOT}/api` });
 const KEY = 'pldi_token';
 export const getToken = () => localStorage.getItem(KEY);
 export const setToken = (t) => (t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY));
