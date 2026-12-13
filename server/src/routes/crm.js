@@ -1,0 +1,155 @@
+/** Inquiries (leads) and admission applications. */
+const express = require('express');
+const { query, tx } = require('../db');
+const { auth } = require('../auth');
+const { AppError, wrap, clean, int, num, money, digits, validPhone, validEmail, pickPage, isDate } = require('../util');
+const { createStudent, enrollStudent, recordPayment } = require('../services/people');
+const { submitApplication } = require('./public');
+
+const router = express.Router();
+const staff = auth('admin', 'accountant');
+const admin = auth('admin');
+
+const INQ_STATUS = ['new', 'contacted', 'interested', 'converted', 'lost'];
+const SOURCES = ['website', 'walk_in', 'phone', 'whatsapp', 'facebook', 'instagram', 'referral', 'other'];
+
+// ── Inquiries ────────────────────────────────────────────────────────────────
+router.get('/inquiries', staff, wrap(async (req, res) => {
+  const { status, search } = req.query;
+  const params = [];
+  let where = 'WHERE 1=1';
+  if (INQ_STATUS.includes(status)) { params.push(status); where += ` AND i.status = $${params.length}`; }
+  if (status === 'due') where += ` AND i.follow_up_date <= CURRENT_DATE AND i.status NOT IN ('converted','lost')`;
+  if (search) { params.push(`%${search}%`); where += ` AND (i.full_name ILIKE $${params.length} OR i.phone ILIKE $${params.length} OR i.email ILIKE $${params.length})`; }
+  const { limit, offset } = pickPage(req.query);
+  const { rows } = await query(
+    `SELECT i.*, c.name AS course_name FROM inquiries i LEFT JOIN courses c ON c.id = i.course_id
+      ${where} ORDER BY (i.status = 'new') DESC, i.created_at DESC LIMIT ${limit} OFFSET ${offset}`, params);
+  const { rows: [t] } = await query(`SELECT COUNT(*)::int AS c FROM inquiries i ${where}`, params);
+  res.json({ success: true, data: rows, total: t.c });
+}));
+
+router.post('/inquiries', staff, wrap(async (req, res) => {
+  const b = req.body || {};
+  const full_name = clean(b.full_name, 150);
+  const phone = digits(b.phone);
+  if (!full_name) throw new AppError('Name is required.');
+  if (!validPhone(phone)) throw new AppError('Enter a valid phone number.');
+  if (!validEmail(clean(b.email, 150))) throw new AppError('Enter a valid email address.');
+  if (b.follow_up_date && !isDate(b.follow_up_date)) throw new AppError('Invalid follow-up date.');
+  const { rows: [row] } = await query(
+    `INSERT INTO inquiries (full_name, phone, email, city, course_id, message, source, follow_up_date) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+    [full_name, phone, clean(b.email, 150), clean(b.city, 100), int(b.course_id), clean(b.message, 1000), SOURCES.includes(b.source) ? b.source : 'walk_in', b.follow_up_date || null]);
+  res.status(201).json({ success: true, data: row });
+}));
+
+router.patch('/inquiries/:id', staff, wrap(async (req, res) => {
+  const b = req.body || {};
+  if (b.status !== undefined && !INQ_STATUS.includes(b.status)) throw new AppError('Invalid status.');
+  if (b.follow_up_date && !isDate(b.follow_up_date)) throw new AppError('Invalid follow-up date.');
+  const { rows: [row] } = await query(
+    `UPDATE inquiries SET status = COALESCE($1, status),
+       follow_up_date = CASE WHEN $2::boolean THEN $3::date ELSE follow_up_date END, updated_at = NOW()
+     WHERE id = $4 RETURNING *`,
+    [b.status || null, 'follow_up_date' in b, b.follow_up_date || null, int(req.params.id)]);
+  if (!row) throw new AppError('Inquiry not found.', 404);
+  res.json({ success: true, data: row });
+}));
+
+router.delete('/inquiries/:id', admin, wrap(async (req, res) => {
+  const { rowCount } = await query(`DELETE FROM inquiries WHERE id = $1`, [int(req.params.id)]);
+  if (!rowCount) throw new AppError('Inquiry not found.', 404);
+  res.json({ success: true });
+}));
+
+router.get('/inquiries/:id/notes', staff, wrap(async (req, res) => {
+  const { rows } = await query(`SELECT id, note, created_by, created_at FROM inquiry_notes WHERE inquiry_id = $1 ORDER BY created_at DESC`, [int(req.params.id)]);
+  res.json({ success: true, data: rows });
+}));
+
+router.post('/inquiries/:id/notes', staff, wrap(async (req, res) => {
+  const note = clean(req.body?.note, 1000);
+  if (!note) throw new AppError('Write a note first.');
+  const id = int(req.params.id);
+  const { rows: [ex] } = await query(`SELECT 1 FROM inquiries WHERE id = $1`, [id]);
+  if (!ex) throw new AppError('Inquiry not found.', 404);
+  const { rows: [row] } = await query(`INSERT INTO inquiry_notes (inquiry_id, note, created_by) VALUES ($1,$2,$3) RETURNING *`, [id, note, req.user.name]);
+  await query(`UPDATE inquiries SET status = 'contacted', updated_at = NOW() WHERE id = $1 AND status = 'new'`, [id]);
+  res.status(201).json({ success: true, data: row });
+}));
+
+// ── Applications ─────────────────────────────────────────────────────────────
+router.get('/applications', staff, wrap(async (req, res) => {
+  const { status, search, course_id } = req.query;
+  const params = [];
+  let where = 'WHERE 1=1';
+  if (['pending', 'approved', 'rejected'].includes(status)) { params.push(status); where += ` AND a.status = $${params.length}`; }
+  if (course_id) { params.push(int(course_id) || 0); where += ` AND a.course_id = $${params.length}`; }
+  if (search) { params.push(`%${search}%`); where += ` AND (a.full_name ILIKE $${params.length} OR a.phone ILIKE $${params.length} OR a.tracking_code ILIKE $${params.length} OR a.cnic ILIKE $${params.length})`; }
+  const { limit, offset } = pickPage(req.query);
+  const { rows } = await query(
+    `SELECT a.*, c.name AS course_name, c.code AS course_code, c.fee, c.registration_fee, c.installments, b.name AS batch_name
+       FROM applications a JOIN courses c ON c.id = a.course_id LEFT JOIN batches b ON b.id = a.batch_id
+      ${where} ORDER BY (a.status = 'pending') DESC, a.created_at DESC LIMIT ${limit} OFFSET ${offset}`, params);
+  const { rows: [t] } = await query(`SELECT COUNT(*)::int AS c FROM applications a ${where}`, params);
+  res.json({ success: true, data: rows, total: t.c });
+}));
+
+router.post('/applications', staff, wrap(async (req, res) => {
+  const d = await submitApplication({ ...req.body, website: undefined });
+  res.status(201).json({ success: true, data: d });
+}));
+
+router.post('/applications/:id/reject', staff, wrap(async (req, res) => {
+  const note = clean(req.body?.note, 500);
+  if (!note) throw new AppError('Please add a reason for rejection.');
+  const { rows: [row] } = await query(
+    `UPDATE applications SET status='rejected', review_note=$1, reviewed_by=$2, reviewed_at=NOW() WHERE id=$3 AND status='pending' RETURNING id`,
+    [note, req.user.name, int(req.params.id)]);
+  if (!row) throw new AppError('Only pending applications can be rejected.', 409);
+  res.json({ success: true });
+}));
+
+/** Approve = enrol: student + login + enrolment + fee plan + (optional) recorded payment, atomically. */
+router.post('/applications/:id/approve', staff, wrap(async (req, res) => {
+  const b = req.body || {};
+  const result = await tx(async (c) => {
+    const { rows: [app] } = await c.query(`SELECT * FROM applications WHERE id = $1 FOR UPDATE`, [int(req.params.id)]);
+    if (!app) throw new AppError('Application not found.', 404);
+    if (app.status !== 'pending') throw new AppError('This application has already been reviewed.', 409);
+
+    const { rows: [course] } = await c.query(`SELECT * FROM courses WHERE id = $1`, [app.course_id]);
+    const batchId = int(b.batch_id) || app.batch_id;
+    if (!batchId) throw new AppError('Choose a batch to enrol this student in.');
+    const { rows: [batch] } = await c.query(`SELECT * FROM batches WHERE id = $1 AND course_id = $2 AND status = 'active' FOR UPDATE`, [batchId, course.id]);
+    if (!batch) throw new AppError('The selected batch does not belong to this course or is inactive.');
+    const { rows: [cnt] } = await c.query(`SELECT COUNT(*)::int AS n FROM enrollments WHERE batch_id = $1 AND status = 'active'`, [batch.id]);
+    if (cnt.n >= batch.capacity && !b.override_capacity) throw new AppError(`Batch is full (${cnt.n}/${batch.capacity}). Increase capacity or confirm override.`, 409, 'BATCH_FULL');
+
+    const discount = Math.max(0, num(b.discount));
+    if (discount > Number(course.fee)) throw new AppError('Discount cannot be more than the course fee.');
+
+    const { student, credentials } = await createStudent(c, app);
+    const { enrollment, invoices } = await enrollStudent(c, { studentId: student.id, batch, course, discount });
+
+    const receipts = [];
+    let left = b.confirm_payment ? money(num(b.payment_amount, app.payment_amount || 0)) : 0;
+    const method = { bank: 'bank', easypaisa: 'easypaisa', jazzcash: 'jazzcash', pay_at_campus: 'cash' }[app.payment_method] || 'cash';
+    for (const inv of invoices) {
+      if (left <= 0.009) break;
+      const due = money(inv.amount - inv.discount);
+      const pay = money(Math.min(left, due));
+      if (pay <= 0) continue;
+      const r = await recordPayment(c, { invoiceId: inv.id, amount: pay, method, reference: app.payment_ref, received_by: req.user.name, note: `Online admission ${app.tracking_code}` });
+      inv.paid = pay; inv.status = r.invoice_status;
+      receipts.push({ receipt_no: r.receipt_no, amount: pay, payment_id: r.payment_id, invoice_no: inv.invoice_no });
+      left = money(left - pay);
+    }
+    await c.query(`UPDATE applications SET status='approved', student_id=$1, batch_id=$2, review_note=$3, reviewed_by=$4, reviewed_at=NOW() WHERE id=$5`,
+      [student.id, batch.id, clean(b.note, 500), req.user.name, app.id]);
+    return { student: { id: student.id, name: student.full_name, student_no: student.student_no }, credentials, enrollment_id: enrollment.id, batch: { id: batch.id, name: batch.name }, invoices, receipts };
+  });
+  res.json({ success: true, data: result });
+}));
+
+module.exports = router;

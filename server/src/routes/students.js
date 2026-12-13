@@ -1,0 +1,116 @@
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const { query, tx } = require('../db');
+const { auth } = require('../auth');
+const { AppError, wrap, clean, int, num, digits, validPhone, validEmail, pickPage, isDate, today } = require('../util');
+const { enrollStudent, genPassword } = require('../services/people');
+
+const router = express.Router();
+const staff = auth('admin', 'accountant');
+const admin = auth('admin');
+
+router.get('/students', staff, wrap(async (req, res) => {
+  const { search, status, batch_id, course_id } = req.query;
+  const params = [];
+  let where = 'WHERE 1=1';
+  if (['active', 'inactive', 'graduated'].includes(status)) { params.push(status); where += ` AND s.status = $${params.length}`; }
+  if (batch_id) { params.push(int(batch_id) || 0); where += ` AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.batch_id = $${params.length})`; }
+  if (course_id) { params.push(int(course_id) || 0); where += ` AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.course_id = $${params.length})`; }
+  if (search) { params.push(`%${search}%`); where += ` AND (s.full_name ILIKE $${params.length} OR s.phone ILIKE $${params.length} OR s.student_no ILIKE $${params.length} OR s.cnic ILIKE $${params.length})`; }
+  const { limit, offset } = pickPage(req.query);
+  const { rows } = await query(
+    `SELECT s.id, s.student_no, s.full_name, s.phone, s.email, s.status, s.joined_on,
+       (SELECT string_agg(c.name, ', ' ORDER BY c.name) FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.student_id = s.id AND e.status = 'active') AS courses,
+       (SELECT COALESCE(SUM(i.amount - i.discount - i.paid),0)::float FROM invoices i WHERE i.student_id = s.id AND i.status IN ('unpaid','partial')) AS balance
+       FROM students s ${where} ORDER BY s.created_at DESC LIMIT ${limit} OFFSET ${offset}`, params);
+  const { rows: [t] } = await query(`SELECT COUNT(*)::int AS c FROM students s ${where}`, params);
+  res.json({ success: true, data: rows, total: t.c });
+}));
+
+/** Everything about one student — shared by staff view and the student's own portal. */
+async function studentProfile(id) {
+  const { rows: [student] } = await query(`SELECT * FROM students WHERE id = $1`, [id]);
+  if (!student) return null;
+  const [enrollments, invoices, payments, attendance, certificates] = await Promise.all([
+    query(`SELECT e.*, b.name AS batch_name, b.schedule, b.start_date, c.name AS course_name, c.code AS course_code
+             FROM enrollments e JOIN batches b ON b.id = e.batch_id JOIN courses c ON c.id = e.course_id WHERE e.student_id = $1 ORDER BY e.enrolled_on DESC, e.id DESC`, [id]),
+    query(`SELECT * FROM invoices WHERE student_id = $1 ORDER BY due_date NULLS LAST, id`, [id]),
+    query(`SELECT * FROM payments WHERE student_id = $1 ORDER BY paid_on DESC, id DESC`, [id]),
+    query(`SELECT b.id AS batch_id, b.name AS batch_name,
+             COUNT(*) FILTER (WHERE a.status = 'present')::int AS present, COUNT(*) FILTER (WHERE a.status = 'late')::int AS late,
+             COUNT(*) FILTER (WHERE a.status = 'absent')::int AS absent, COUNT(*) FILTER (WHERE a.status = 'leave')::int AS leave, COUNT(*)::int AS total
+             FROM attendance a JOIN batches b ON b.id = a.batch_id WHERE a.student_id = $1 GROUP BY b.id, b.name`, [id]),
+    query(`SELECT ce.id, ce.cert_no, ce.grade, ce.issued_on, ce.revoked, co.name AS course_name FROM certificates ce JOIN courses co ON co.id = ce.course_id WHERE ce.student_id = $1 ORDER BY ce.issued_on DESC`, [id]),
+  ]);
+  return { student, enrollments: enrollments.rows, invoices: invoices.rows, payments: payments.rows, attendance: attendance.rows, certificates: certificates.rows };
+}
+
+router.get('/students/:id', staff, wrap(async (req, res) => {
+  const data = await studentProfile(int(req.params.id));
+  if (!data) throw new AppError('Student not found.', 404);
+  res.json({ success: true, data });
+}));
+
+router.put('/students/:id', admin, wrap(async (req, res) => {
+  const b = req.body || {};
+  const full_name = clean(b.full_name, 150);
+  if (!full_name) throw new AppError('Name is required.');
+  const phone = b.phone ? digits(b.phone) : null;
+  if (phone && !validPhone(phone)) throw new AppError('Enter a valid phone number.');
+  if (!validEmail(clean(b.email, 150))) throw new AppError('Enter a valid email address.');
+  if (b.date_of_birth && !isDate(b.date_of_birth)) throw new AppError('Invalid date of birth.');
+  const { rows: [row] } = await query(
+    `UPDATE students SET full_name=$1,father_name=$2,gender=$3,date_of_birth=$4,cnic=$5,phone=$6,whatsapp=$7,email=$8,city=$9,address=$10,
+       education=$11,occupation=$12,status=COALESCE($13,status) WHERE id=$14 RETURNING *`,
+    [full_name, clean(b.father_name, 150), clean(b.gender, 10), b.date_of_birth || null, clean(b.cnic, 20), phone, b.whatsapp ? digits(b.whatsapp) : null,
+     clean(b.email, 150), clean(b.city, 100), clean(b.address, 400), clean(b.education, 150), clean(b.occupation, 150),
+     ['active', 'inactive', 'graduated'].includes(b.status) ? b.status : null, int(req.params.id)]);
+  if (!row) throw new AppError('Student not found.', 404);
+  await query(`UPDATE users SET name = $1, is_active = $2 WHERE role = 'student' AND entity_id = $3`, [row.full_name, row.status !== 'inactive', row.id]);
+  res.json({ success: true, data: row });
+}));
+
+router.post('/students/:id/enroll', staff, wrap(async (req, res) => {
+  const b = req.body || {};
+  const out = await tx(async (c) => {
+    const { rows: [student] } = await c.query(`SELECT id FROM students WHERE id = $1`, [int(req.params.id)]);
+    if (!student) throw new AppError('Student not found.', 404);
+    const { rows: [batch] } = await c.query(`SELECT * FROM batches WHERE id = $1 AND status = 'active' FOR UPDATE`, [int(b.batch_id) || 0]);
+    if (!batch) throw new AppError('Choose an active batch.');
+    const { rows: [course] } = await c.query(`SELECT * FROM courses WHERE id = $1`, [batch.course_id]);
+    const { rows: [cnt] } = await c.query(`SELECT COUNT(*)::int AS n FROM enrollments WHERE batch_id = $1 AND status = 'active'`, [batch.id]);
+    if (cnt.n >= batch.capacity && !b.override_capacity) throw new AppError(`Batch is full (${cnt.n}/${batch.capacity}).`, 409, 'BATCH_FULL');
+    const discount = Math.max(0, num(b.discount));
+    if (discount > Number(course.fee)) throw new AppError('Discount cannot be more than the course fee.');
+    return enrollStudent(c, { studentId: student.id, batch, course, discount });
+  });
+  res.status(201).json({ success: true, data: out });
+}));
+
+router.patch('/enrollments/:id', admin, wrap(async (req, res) => {
+  const status = req.body?.status;
+  if (!['active', 'completed', 'dropped'].includes(status)) throw new AppError('Invalid status.');
+  const { rows: [row] } = await query(
+    `UPDATE enrollments SET status = $1, completed_on = CASE WHEN $1 = 'completed' THEN CURRENT_DATE ELSE NULL END WHERE id = $2 RETURNING *`, [status, int(req.params.id)]);
+  if (!row) throw new AppError('Enrolment not found.', 404);
+  res.json({ success: true, data: row });
+}));
+
+router.post('/students/:id/reset-password', admin, wrap(async (req, res) => {
+  const password = genPassword();
+  const { rowCount } = await query(`UPDATE users SET password = $1, must_change_password = TRUE WHERE role = 'student' AND entity_id = $2`,
+    [await bcrypt.hash(password, 10), int(req.params.id)]);
+  if (!rowCount) throw new AppError('This student has no login account.', 404);
+  res.json({ success: true, data: { password } });
+}));
+
+// ── Student portal ───────────────────────────────────────────────────────────
+router.get('/me/overview', auth('student'), wrap(async (req, res) => {
+  const data = await studentProfile(req.user.entity_id);
+  if (!data) throw new AppError('Student record not found.', 404);
+  const { cnic, address, ...safe } = data.student;
+  res.json({ success: true, data: { ...data, student: safe } });
+}));
+
+module.exports = router;
+module.exports.studentProfile = studentProfile;

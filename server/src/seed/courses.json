@@ -1,0 +1,977 @@
+[
+ {
+  "code": "WD-101",
+  "name": "Web Designing",
+  "category": "Design & Creative",
+  "level": "Beginner → Intermediate",
+  "tagline": "Design beautiful, modern websites that clients love.",
+  "duration_weeks": 12,
+  "total_hours": 96,
+  "prerequisites": "Basic computer skills. No design or coding experience needed.",
+  "modules": [
+   {
+    "title": "Design Fundamentals",
+    "topics": [
+     "Principles of design: balance, contrast, hierarchy, alignment, whitespace",
+     "Colour theory and building a palette",
+     "Typography: font pairing, sizes, line height",
+     "How websites work: domain, hosting, browsers"
+    ]
+   },
+   {
+    "title": "UI/UX Basics",
+    "topics": [
+     "User research, personas and user journeys",
+     "Wireframes: low-fidelity vs high-fidelity",
+     "Information architecture and navigation patterns",
+     "Mobile-first and responsive thinking"
+    ]
+   },
+   {
+    "title": "Figma Mastery",
+    "topics": [
+     "Frames, auto-layout, constraints, components, variants",
+     "Styles, design systems and UI kits",
+     "Prototyping and interactions",
+     "Exporting assets and developer hand-off"
+    ]
+   },
+   {
+    "title": "HTML5 for Designers",
+    "topics": [
+     "Document structure and semantic tags",
+     "Forms, tables, media and accessibility basics",
+     "Best practices and clean markup"
+    ]
+   },
+   {
+    "title": "CSS3 & Responsive Layout",
+    "topics": [
+     "Box model, Flexbox and CSS Grid",
+     "Media queries and fluid layouts",
+     "Animations, transitions and hover effects",
+     "Turning a Figma design into code"
+    ]
+   },
+   {
+    "title": "Tailwind CSS",
+    "topics": [
+     "Utility-first workflow",
+     "Components, dark mode and theming",
+     "Building sections faster"
+    ]
+   },
+   {
+    "title": "WordPress & Elementor",
+    "topics": [
+     "Install WordPress, themes and plugins",
+     "Elementor page building, headers, footers, forms",
+     "WooCommerce basics for a simple shop",
+     "Speed, security and backup basics"
+    ]
+   },
+   {
+    "title": "Portfolio & Final Project",
+    "topics": [
+     "Case-study writing",
+     "Portfolio website on Behance / own domain",
+     "Client presentation and pricing basics"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Design professional UI in Figma",
+   "Build responsive sites with HTML, CSS and Tailwind",
+   "Launch WordPress websites for clients",
+   "Present a portfolio and quote projects"
+  ]
+ },
+ {
+  "code": "WDV-201",
+  "name": "Web Development (Front-End)",
+  "category": "Programming",
+  "level": "Beginner → Intermediate",
+  "tagline": "Learn to code modern, fast and interactive websites.",
+  "duration_weeks": 16,
+  "total_hours": 128,
+  "prerequisites": "Basic computer skills. Logical thinking helps; no coding background required.",
+  "modules": [
+   {
+    "title": "Programming & Web Foundations",
+    "topics": [
+     "How the internet works: client, server, HTTP, DNS",
+     "Setting up VS Code, browser dev-tools, terminal basics",
+     "Thinking like a programmer: logic and problem solving"
+    ]
+   },
+   {
+    "title": "HTML5",
+    "topics": [
+     "Semantic structure, headings, lists, links, images",
+     "Forms, validation and input types",
+     "Accessibility (ARIA, alt text) and SEO basics"
+    ]
+   },
+   {
+    "title": "CSS3 & Responsive Design",
+    "topics": [
+     "Selectors, specificity, box model, positioning",
+     "Flexbox and CSS Grid layouts",
+     "Media queries, mobile-first, CSS variables",
+     "Animations and transitions"
+    ]
+   },
+   {
+    "title": "JavaScript Fundamentals",
+    "topics": [
+     "Variables, data types, operators, conditions, loops",
+     "Functions, scope, arrays and objects",
+     "ES6+: arrow functions, destructuring, modules, promises",
+     "Debugging with console and dev-tools"
+    ]
+   },
+   {
+    "title": "DOM & Browser APIs",
+    "topics": [
+     "Selecting and changing the DOM, events",
+     "Forms, local storage, fetch API and async/await",
+     "Working with REST APIs and JSON"
+    ]
+   },
+   {
+    "title": "Git & GitHub",
+    "topics": [
+     "Commits, branches, merge, pull requests",
+     "Collaboration workflow and open-source basics",
+     "Hosting portfolio on GitHub Pages"
+    ]
+   },
+   {
+    "title": "React.js",
+    "topics": [
+     "Components, props, state, hooks (useState, useEffect)",
+     "Routing, forms, context and API integration",
+     "Component libraries and clean folder structure"
+    ]
+   },
+   {
+    "title": "Next.js, Deployment & Capstone",
+    "topics": [
+     "Next.js intro: pages, routing, SEO",
+     "Deploying on Vercel / Netlify and connecting a domain",
+     "Final project planning, build and presentation"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Write clean HTML, CSS and JavaScript",
+   "Build React apps and connect REST APIs",
+   "Use Git/GitHub professionally",
+   "Deploy and maintain live websites"
+  ]
+ },
+ {
+  "code": "BE-301",
+  "name": "Backend Development",
+  "category": "Programming",
+  "level": "Intermediate",
+  "tagline": "Build secure APIs, databases and server-side systems.",
+  "duration_weeks": 12,
+  "total_hours": 96,
+  "prerequisites": "JavaScript fundamentals (our Web Development course or equivalent).",
+  "modules": [
+   {
+    "title": "Backend Foundations",
+    "topics": [
+     "Client-server architecture, HTTP methods and status codes",
+     "REST principles and API design",
+     "Node.js runtime, npm, modules, environment variables"
+    ]
+   },
+   {
+    "title": "Express.js",
+    "topics": [
+     "Routing, middleware, request/response lifecycle",
+     "Validation, error handling and logging",
+     "Project structure: MVC, services, controllers"
+    ]
+   },
+   {
+    "title": "Databases: SQL",
+    "topics": [
+     "Relational concepts, tables, keys, joins",
+     "PostgreSQL/MySQL queries, indexes, transactions",
+     "Connecting Node to SQL, migrations"
+    ]
+   },
+   {
+    "title": "Databases: MongoDB",
+    "topics": [
+     "Documents, collections, schema design",
+     "Mongoose models, queries, aggregation basics",
+     "SQL vs NoSQL: when to use which"
+    ]
+   },
+   {
+    "title": "Authentication & Security",
+    "topics": [
+     "Password hashing, JWT, sessions, refresh tokens",
+     "Role-based access control",
+     "OWASP basics: injection, XSS, CSRF, rate limiting, CORS"
+    ]
+   },
+   {
+    "title": "Advanced Features",
+    "topics": [
+     "File uploads, email sending, payment gateway basics",
+     "Pagination, search, caching, background jobs",
+     "Writing API documentation (Swagger / Postman)"
+    ]
+   },
+   {
+    "title": "Testing, Deployment & Capstone",
+    "topics": [
+     "Unit and API tests (Jest / Supertest)",
+     "Docker basics, CI/CD overview, deployment",
+     "Capstone: complete backend for an e-commerce or school system"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Design and build REST APIs",
+   "Model data in SQL and NoSQL",
+   "Implement secure authentication",
+   "Deploy and document backend services"
+  ]
+ },
+ {
+  "code": "FS-401",
+  "name": "Full Stack Development (MERN / Next.js)",
+  "category": "Programming",
+  "level": "Beginner → Advanced",
+  "tagline": "From zero to job-ready: front-end, back-end, database and deployment.",
+  "duration_weeks": 24,
+  "total_hours": 192,
+  "prerequisites": "Basic computer skills. Beginners welcome — course includes foundations.",
+  "modules": [
+   {
+    "title": "Web Foundations: HTML, CSS & Tailwind",
+    "topics": [
+     "Semantic HTML, forms, accessibility",
+     "Flexbox, Grid, responsive design, animations",
+     "Tailwind CSS utility workflow"
+    ]
+   },
+   {
+    "title": "JavaScript Mastery",
+    "topics": [
+     "Core JS, ES6+, async programming, error handling",
+     "DOM, events, fetch API, local storage",
+     "Intro to TypeScript"
+    ]
+   },
+   {
+    "title": "Git, GitHub & Professional Workflow",
+    "topics": [
+     "Branching, pull requests, code reviews",
+     "Clean code, naming, folder structure",
+     "Agile basics and task boards"
+    ]
+   },
+   {
+    "title": "React.js & Next.js",
+    "topics": [
+     "Components, hooks, context, state management",
+     "Next.js routing, server components, SEO, API routes",
+     "Forms, validation, UI libraries"
+    ]
+   },
+   {
+    "title": "Backend with Node.js & Express",
+    "topics": [
+     "REST API design, middleware, validation",
+     "Authentication with JWT, roles, security basics",
+     "File uploads, email, payments overview"
+    ]
+   },
+   {
+    "title": "Databases",
+    "topics": [
+     "MongoDB & Mongoose, data modelling",
+     "PostgreSQL, SQL joins and ORM (Prisma)",
+     "Choosing the right database"
+    ]
+   },
+   {
+    "title": "Full-Stack Integration & Testing",
+    "topics": [
+     "Connecting front-end with API, state and caching",
+     "Testing basics, debugging and performance",
+     "Real-time features with WebSockets (intro)"
+    ]
+   },
+   {
+    "title": "Deployment & DevOps Basics",
+    "topics": [
+     "Docker basics, environment configs",
+     "Deploying to Vercel, Render/VPS, custom domains, SSL",
+     "Monitoring, backups and maintenance"
+    ]
+   },
+   {
+    "title": "Capstone & Career Preparation",
+    "topics": [
+     "Build a complete product (e.g. School / Clinic / E-commerce system)",
+     "Portfolio, GitHub, LinkedIn and CV preparation",
+     "Mock technical interviews and freelance proposals"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Build complete web applications independently",
+   "Work with React, Next.js, Node, SQL and NoSQL",
+   "Deploy and maintain production apps",
+   "Prepare for developer interviews and freelancing"
+  ]
+ },
+ {
+  "code": "GD-102",
+  "name": "Graphic Designing",
+  "category": "Design & Creative",
+  "level": "Beginner → Intermediate",
+  "tagline": "Create logos, branding, social posts and print-ready designs.",
+  "duration_weeks": 12,
+  "total_hours": 96,
+  "prerequisites": "Basic computer skills. No drawing skills required.",
+  "modules": [
+   {
+    "title": "Design Principles",
+    "topics": [
+     "Elements and principles of design",
+     "Colour psychology, typography and layout grids",
+     "Reading a client brief"
+    ]
+   },
+   {
+    "title": "Adobe Photoshop",
+    "topics": [
+     "Interface, layers, masks, selections, blending",
+     "Photo retouching, colour correction, compositing",
+     "Social media posts, banners and ads",
+     "Mockups and export settings"
+    ]
+   },
+   {
+    "title": "Adobe Illustrator",
+    "topics": [
+     "Vector basics: pen tool, shapes, pathfinder",
+     "Logo design process and variations",
+     "Icons, illustrations and patterns"
+    ]
+   },
+   {
+    "title": "Branding & Identity",
+    "topics": [
+     "Brand strategy, colours, fonts and voice",
+     "Business card, letterhead, packaging",
+     "Brand guidelines document"
+    ]
+   },
+   {
+    "title": "Print Design & InDesign",
+    "topics": [
+     "Print basics: CMYK, bleed, resolution",
+     "Brochures, flyers, menus, banners",
+     "Preparing files for printing press"
+    ]
+   },
+   {
+    "title": "Canva, AI Tools & Speed",
+    "topics": [
+     "Canva Pro workflow and templates",
+     "AI image tools to speed up concepts (with originality rules)",
+     "Copyright and licensing"
+    ]
+   },
+   {
+    "title": "Portfolio & Freelancing",
+    "topics": [
+     "Portfolio on Behance, Instagram and Dribbble",
+     "Creating Fiverr gigs and pricing designs",
+     "Client communication and revisions"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Design logos and complete brand identities",
+   "Create professional social media and print designs",
+   "Prepare print-ready files",
+   "Sell design services as a freelancer"
+  ]
+ },
+ {
+  "code": "VE-103",
+  "name": "Video Editing",
+  "category": "Design & Creative",
+  "level": "Beginner → Intermediate",
+  "tagline": "Edit reels, YouTube videos, ads and corporate content like a pro.",
+  "duration_weeks": 12,
+  "total_hours": 72,
+  "prerequisites": "Basic computer skills. A laptop with 8 GB RAM or more is recommended.",
+  "modules": [
+   {
+    "title": "Video Basics",
+    "topics": [
+     "Resolutions, frame rates, aspect ratios, codecs",
+     "Shot types, composition and storytelling",
+     "Workflow: import → organise → edit → export"
+    ]
+   },
+   {
+    "title": "Premiere Pro Essentials",
+    "topics": [
+     "Timeline editing, trimming, cuts, transitions",
+     "Keyframes, speed ramps, masks",
+     "Titles, captions and subtitles",
+     "Exporting for YouTube, Instagram, TikTok"
+    ]
+   },
+   {
+    "title": "Audio & Sound Design",
+    "topics": [
+     "Noise removal, levels, EQ",
+     "Music, SFX and voiceover mixing",
+     "Copyright-safe music sources"
+    ]
+   },
+   {
+    "title": "Colour Correction & Grading",
+    "topics": [
+     "Scopes, white balance and exposure",
+     "LUTs and cinematic looks",
+     "DaVinci Resolve colour page"
+    ]
+   },
+   {
+    "title": "Motion Graphics (After Effects)",
+    "topics": [
+     "Shape layers, text animation, lower thirds",
+     "Logo reveal and intro animation",
+     "Green screen / keying and tracking"
+    ]
+   },
+   {
+    "title": "Short-Form & YouTube Editing",
+    "topics": [
+     "Reels/Shorts/TikTok pacing, hooks and captions",
+     "Long-form storytelling, B-roll and retention editing",
+     "Thumbnails that get clicks"
+    ]
+   },
+   {
+    "title": "Client Work & Portfolio",
+    "topics": [
+     "Ads, wedding highlights, corporate videos",
+     "Briefs, revisions, file delivery and pricing",
+     "Showreel and freelance profile"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Edit professional videos in Premiere Pro and DaVinci",
+   "Create motion graphics and captions",
+   "Prepare content for each social platform",
+   "Work with clients as a freelance editor"
+  ]
+ },
+ {
+  "code": "AI-104",
+  "name": "AI Skills & Automation",
+  "category": "Future Skills",
+  "level": "Beginner",
+  "tagline": "Use AI tools to work faster, create content and automate business tasks.",
+  "duration_weeks": 8,
+  "total_hours": 48,
+  "prerequisites": "Basic computer and internet skills. No coding required.",
+  "modules": [
+   {
+    "title": "Understanding AI",
+    "topics": [
+     "What AI, machine learning and LLMs are (simple language)",
+     "Strengths, limits, hallucinations and fact-checking",
+     "AI ethics, privacy, copyright and responsible use"
+    ]
+   },
+   {
+    "title": "Prompt Engineering",
+    "topics": [
+     "Prompt structure: role, task, context, format, examples",
+     "Chain-of-thought, iteration and prompt libraries",
+     "Using AI for research, writing, summaries and learning",
+     "Custom GPTs / Projects / assistants"
+    ]
+   },
+   {
+    "title": "AI for Content & Design",
+    "topics": [
+     "AI image generation and editing workflows",
+     "AI voice, video and presentation tools",
+     "Making original, brand-safe content with AI"
+    ]
+   },
+   {
+    "title": "AI for Business & Freelancing",
+    "topics": [
+     "Customer support, sales emails, proposals and reports",
+     "Data analysis with AI in Excel/Sheets",
+     "Packaging AI services for clients"
+    ]
+   },
+   {
+    "title": "Workflow Automation",
+    "topics": [
+     "Triggers, actions and webhooks (n8n / Make / Zapier)",
+     "Automate lead capture, email, spreadsheets and WhatsApp alerts",
+     "AI agents: connecting LLMs to tools"
+    ]
+   },
+   {
+    "title": "No-Code AI Apps & Capstone",
+    "topics": [
+     "Build a simple web app or chatbot with AI builders",
+     "Presenting your AI project and career roadmap"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Use AI tools effectively and safely",
+   "Automate repetitive business tasks",
+   "Create content faster with AI",
+   "Offer AI services to clients"
+  ]
+ },
+ {
+  "code": "YT-105",
+  "name": "YouTube Automation",
+  "category": "Online Income",
+  "level": "Beginner",
+  "tagline": "Build and manage YouTube channels with smart systems and AI-assisted workflows.",
+  "duration_weeks": 8,
+  "total_hours": 48,
+  "prerequisites": "Basic computer and internet skills. Reasonable English reading ability.",
+  "modules": [
+   {
+    "title": "YouTube Ecosystem",
+    "topics": [
+     "How the algorithm works: CTR, retention, watch time",
+     "Channel types: faceless, educational, shorts, compilation-safe",
+     "Realistic expectations, timelines and monetization rules (YPP)"
+    ]
+   },
+   {
+    "title": "Niche & Competitor Research",
+    "topics": [
+     "Choosing a niche by demand, competition and RPM",
+     "Keyword research and topic validation",
+     "Content calendar planning"
+    ]
+   },
+   {
+    "title": "Channel Setup & Branding",
+    "topics": [
+     "Channel name, logo, banner, about section",
+     "Studio settings, playlists and branding kit",
+     "Legal basics: copyrights, fair use, licensing"
+    ]
+   },
+   {
+    "title": "Scripting & Voice",
+    "topics": [
+     "Hooks, storytelling and retention-friendly scripts",
+     "Using AI as a writing assistant — adding original value and facts",
+     "Voice-over: AI voices vs human voice, recording and cleaning audio"
+    ]
+   },
+   {
+    "title": "Editing & Thumbnails",
+    "topics": [
+     "Fast editing workflow, stock footage, captions and music",
+     "Thumbnails and titles that earn clicks",
+     "Shorts creation and repurposing long videos"
+    ]
+   },
+   {
+    "title": "Growth, SEO & Monetization",
+    "topics": [
+     "YouTube SEO: titles, descriptions, tags, chapters",
+     "Analytics reading and A/B improvements",
+     "YPP, AdSense, affiliate links, sponsorships, selling as a service"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Research profitable niches",
+   "Produce videos efficiently with AI assistance",
+   "Optimise channels for search and retention",
+   "Understand monetization and compliance"
+  ]
+ },
+ {
+  "code": "DM-106",
+  "name": "Digital Marketing",
+  "category": "Marketing & Business",
+  "level": "Beginner → Intermediate",
+  "tagline": "Get customers online through SEO, social media, ads and email.",
+  "duration_weeks": 12,
+  "total_hours": 72,
+  "prerequisites": "Basic computer skills and English. No marketing experience needed.",
+  "modules": [
+   {
+    "title": "Marketing Foundations",
+    "topics": [
+     "Marketing funnel, customer personas and positioning",
+     "Digital channels overview and goal setting (KPIs)",
+     "Branding basics and content planning"
+    ]
+   },
+   {
+    "title": "Website & Landing Pages",
+    "topics": [
+     "Domain, hosting, WordPress basics",
+     "Landing pages, CTAs and conversion basics",
+     "Tracking pixels and tags (GTM)"
+    ]
+   },
+   {
+    "title": "SEO",
+    "topics": [
+     "Keyword research and search intent",
+     "On-page SEO: titles, meta, content, internal links",
+     "Technical SEO: speed, indexing, schema, sitemaps",
+     "Off-page SEO, backlinks and local SEO (Google Business Profile)"
+    ]
+   },
+   {
+    "title": "Social Media Marketing",
+    "topics": [
+     "Strategy for Facebook, Instagram, TikTok, LinkedIn",
+     "Content pillars, reels, scheduling and community management",
+     "Influencer and organic growth tactics"
+    ]
+   },
+   {
+    "title": "Paid Advertising",
+    "topics": [
+     "Meta Ads: objectives, audiences, creatives, budgets",
+     "Google Search and Display Ads",
+     "Retargeting, A/B testing, ROAS and cost metrics"
+    ]
+   },
+   {
+    "title": "Email, WhatsApp & Content Marketing",
+    "topics": [
+     "Email lists, funnels and automation",
+     "WhatsApp Business marketing",
+     "Copywriting formulas (AIDA, PAS)"
+    ]
+   },
+   {
+    "title": "Analytics, Reporting & Capstone",
+    "topics": [
+     "GA4 reports, dashboards and attribution",
+     "Client reporting and pricing digital marketing services",
+     "Capstone presentation"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Plan complete digital marketing strategies",
+   "Rank websites with SEO",
+   "Run profitable ad campaigns",
+   "Measure and report results"
+  ]
+ },
+ {
+  "code": "FL-107",
+  "name": "Freelancing",
+  "category": "Online Income",
+  "level": "Beginner",
+  "tagline": "Start earning online: profile, gigs, proposals, clients and payments.",
+  "duration_weeks": 6,
+  "total_hours": 36,
+  "prerequisites": "Any one skill (design, writing, coding, editing, etc.) or willingness to learn one alongside this course. English communication practice is included.",
+  "modules": [
+   {
+    "title": "Freelancing Mindset & Skill Selection",
+    "topics": [
+     "How freelancing works and realistic timelines",
+     "Choosing a profitable skill and a niche",
+     "Setting income goals and a learning plan"
+    ]
+   },
+   {
+    "title": "Profiles & Portfolio",
+    "topics": [
+     "Fiverr seller profile, Upwork profile, LinkedIn",
+     "Professional photo, bio and portfolio samples",
+     "Verification and account safety rules (one account per person)"
+    ]
+   },
+   {
+    "title": "Gigs & Marketplace SEO (Fiverr)",
+    "topics": [
+     "Gig research, titles, tags, descriptions and gig media",
+     "Packages and pricing strategy",
+     "Ranking, impressions, orders and reviews"
+    ]
+   },
+   {
+    "title": "Proposals & Winning Clients (Upwork)",
+    "topics": [
+     "Finding the right jobs, connects and filters",
+     "Writing proposals that get replies",
+     "Interviews, rates and contracts"
+    ]
+   },
+   {
+    "title": "Communication & Project Delivery",
+    "topics": [
+     "Professional English emails and chat templates",
+     "Scope, deadlines, revisions and difficult clients",
+     "Tools for time tracking and delivery"
+    ]
+   },
+   {
+    "title": "Payments, Tax & Growth",
+    "topics": [
+     "Withdrawals and receiving payments legally",
+     "Pakistan tax and registration basics (FBR / PSEB overview)",
+     "Scams to avoid, repeat clients and scaling to an agency"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Create credible freelance profiles",
+   "Win and manage clients",
+   "Communicate professionally",
+   "Handle payments and compliance"
+  ]
+ },
+ {
+  "code": "EB-108",
+  "name": "eBay Business",
+  "category": "E-Commerce",
+  "level": "Beginner → Intermediate",
+  "tagline": "Learn to research, list and sell products on eBay the right way.",
+  "duration_weeks": 8,
+  "total_hours": 48,
+  "prerequisites": "Basic computer skills and English. Valid ID/business documents are needed for account work.",
+  "modules": [
+   {
+    "title": "eBay Marketplace Basics",
+    "topics": [
+     "How eBay works, fees and seller levels",
+     "Business models: wholesale, private label, own stock, compliant dropshipping",
+     "eBay policies — what is allowed and what causes suspension"
+    ]
+   },
+   {
+    "title": "Account Setup & Eligibility",
+    "topics": [
+     "Seller account types, verification and payout setup",
+     "Legal/ID requirements and country eligibility (verify the current rules each batch)",
+     "Store setup, policies (shipping, returns, payments)"
+    ]
+   },
+   {
+    "title": "Product Research",
+    "topics": [
+     "Terapeak and sold-listing research",
+     "Finding winning products, demand, margins and competition",
+     "Supplier sourcing: wholesalers and compliant suppliers",
+     "Profit calculation with eBay fees, shipping and returns"
+    ]
+   },
+   {
+    "title": "Listing Creation & SEO",
+    "topics": [
+     "Titles, item specifics, categories and keywords",
+     "Photos, descriptions and templates",
+     "Pricing, promotions and best offer"
+    ]
+   },
+   {
+    "title": "Orders, Shipping & Customer Service",
+    "topics": [
+     "Order handling, tracking and delivery promises",
+     "Returns, refunds, disputes and feedback",
+     "Maintaining account health metrics"
+    ]
+   },
+   {
+    "title": "Growth & Scaling",
+    "topics": [
+     "Promoted listings and sales events",
+     "Reports, repricing and inventory control",
+     "Working as a VA for foreign eBay sellers"
+    ]
+   },
+   {
+    "title": "Capstone",
+    "topics": [
+     "Full store strategy and presentation",
+     "30-day launch plan"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Understand eBay rules and fees",
+   "Find profitable products",
+   "Create high-ranking listings",
+   "Run orders, customer service and growth"
+  ]
+ },
+ {
+  "code": "AZ-109",
+  "name": "Amazon E-Commerce (FBA & Virtual Assistant)",
+  "category": "E-Commerce",
+  "level": "Beginner → Intermediate",
+  "tagline": "Learn Amazon selling: research, listing, ads and account management.",
+  "duration_weeks": 10,
+  "total_hours": 60,
+  "prerequisites": "Basic computer skills and English. Spreadsheet basics are helpful.",
+  "modules": [
+   {
+    "title": "Amazon Marketplace Fundamentals",
+    "topics": [
+     "Amazon business models: private label, wholesale, retail arbitrage, FBM vs FBA",
+     "Fees, referral, FBA and storage costs",
+     "Policies, restricted categories and account health"
+    ]
+   },
+   {
+    "title": "Account Setup & Compliance",
+    "topics": [
+     "Seller account requirements and identity verification (confirm current country eligibility)",
+     "Brand registry, GS1/UPC and trademark basics",
+     "Tax overview and common mistakes that cause suspension"
+    ]
+   },
+   {
+    "title": "Product Research",
+    "topics": [
+     "Market demand, BSR, reviews and competition analysis",
+     "Using research tools and filters",
+     "Finding profitable niches and avoiding saturated or restricted products"
+    ]
+   },
+   {
+    "title": "Sourcing & Suppliers",
+    "topics": [
+     "Finding suppliers, samples, MOQ and negotiation",
+     "Shipping to FBA warehouses and customs basics",
+     "Landed cost calculation"
+    ]
+   },
+   {
+    "title": "Listing Optimisation",
+    "topics": [
+     "Keyword research, titles, bullets and backend terms",
+     "A+ content, images and infographics",
+     "Pricing strategy and conversion optimisation"
+    ]
+   },
+   {
+    "title": "Amazon PPC Advertising",
+    "topics": [
+     "Sponsored Products, Brands and Display",
+     "Campaign structure, bids and negative keywords",
+     "ACOS, TACOS and optimisation routines"
+    ]
+   },
+   {
+    "title": "Operations & Capstone",
+    "topics": [
+     "Inventory planning, reorders and customer service",
+     "Reviews policy, returns and account health",
+     "Working as an Amazon VA: tasks, reports and pricing",
+     "Capstone presentation"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Choose profitable Amazon products",
+   "Optimise listings for search",
+   "Plan and manage PPC campaigns",
+   "Work as an Amazon VA or launch a brand"
+  ]
+ },
+ {
+  "code": "SH-110",
+  "name": "Shopify & E-Commerce Store Building",
+  "category": "E-Commerce",
+  "level": "Beginner → Intermediate",
+  "tagline": "Build, launch and market your own online store on Shopify.",
+  "duration_weeks": 8,
+  "total_hours": 48,
+  "prerequisites": "Basic computer skills. No coding required.",
+  "modules": [
+   {
+    "title": "E-Commerce Fundamentals",
+    "topics": [
+     "Business models: dropshipping, print-on-demand, own products",
+     "Choosing niche, target market and brand idea",
+     "Legal, payments and shipping basics for Pakistan"
+    ]
+   },
+   {
+    "title": "Store Setup",
+    "topics": [
+     "Shopify account, plans, themes and settings",
+     "Collections, products, variants and inventory",
+     "Pages: home, product, about, policies, contact",
+     "Navigation, menus and mobile optimisation"
+    ]
+   },
+   {
+    "title": "Design & Conversion Optimisation",
+    "topics": [
+     "Branding, product photography and descriptions",
+     "Trust signals, reviews, upsell and cross-sell apps",
+     "Speed, SEO basics and checkout optimisation"
+    ]
+   },
+   {
+    "title": "Suppliers, Payments & Fulfilment",
+    "topics": [
+     "Finding reliable suppliers and testing samples",
+     "Payment gateways and what works in your country",
+     "Order flow, shipping rates, returns and customer service"
+    ]
+   },
+   {
+    "title": "Marketing & Ads",
+    "topics": [
+     "Organic content: Instagram, TikTok, Pinterest",
+     "Meta Ads and TikTok Ads campaign basics",
+     "Email/SMS flows and abandoned-cart recovery",
+     "Analytics, ROAS and scaling rules"
+    ]
+   },
+   {
+    "title": "Capstone & Service Business",
+    "topics": [
+     "Launch checklist and 30-day plan",
+     "Offering Shopify store setup as a service to clients",
+     "Capstone presentation"
+    ]
+   }
+  ],
+  "outcomes": [
+   "Build complete Shopify stores",
+   "Optimise stores for sales",
+   "Run and measure marketing campaigns",
+   "Sell Shopify setup as a freelance service"
+  ]
+ }
+]
