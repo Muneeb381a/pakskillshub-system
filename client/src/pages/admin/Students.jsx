@@ -1,0 +1,31 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { get } from '../../api.js';
+import { Badge, Loading, PageHeader, Table, dt, money, useLoad } from '../../components/ui.jsx';
+
+export default function Students() {
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [r, loading] = useLoad(() => get('/students', { search: search || undefined, status: status || undefined }), [search, status]);
+  return (
+    <>
+      <PageHeader title="Students" subtitle={r ? `${r.total} students` : ''} />
+      <div className="mb-3 flex flex-wrap gap-2">
+        <input className="input !w-64" placeholder="Search name, phone, student no, CNIC" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <select className="input !w-40" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="graduated">Graduated</option></select>
+      </div>
+      {loading ? <Loading /> : (
+        <Table head={['No.', 'Name', 'Phone', 'Courses', 'Joined', 'Balance due', 'Status']} empty={r?.data?.length ? null : 'No students found.'}>
+          {(r?.data || []).map((s) => (
+            <tr key={s.id} className="hover:bg-slate-50">
+              <td className="td text-slate-500">{s.student_no}</td>
+              <td className="td font-medium"><Link className="text-brand-700 hover:underline" to={`/app/students/${s.id}`}>{s.full_name}</Link></td>
+              <td className="td">{s.phone}</td><td className="td">{s.courses || '—'}</td><td className="td">{dt(s.joined_on)}</td>
+              <td className={`td ${s.balance > 0 ? 'font-semibold text-red-600' : ''}`}>{money(s.balance)}</td><td className="td"><Badge>{s.status}</Badge></td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </>
+  );
+}
