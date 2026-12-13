@@ -20,7 +20,7 @@ app.use(express.json({ limit: '1mb' }));
 app.get('/api/health', (_req, res) => res.json({ success: true, status: 'ok' }));
 app.use('/api/public', require('./routes/public'));
 app.use('/api/auth', require('./routes/auth'));
-for (const r of ['catalog', 'crm', 'students', 'finance', 'teachers', 'attendance', 'certificates', 'admin']) app.use('/api', require(`./routes/${r}`));
+for (const r of ['catalog', 'crm', 'students', 'finance', 'teachers', 'attendance', 'certificates', 'admin', 'academics', 'growth', 'ops', 'export']) app.use('/api', require(`./routes/${r}`));
 
 app.use('/api', (_req, res) => res.status(404).json({ success: false, message: 'Not found.' }));
 

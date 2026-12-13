@@ -2,6 +2,7 @@
 const express = require('express');
 const { query, tx } = require('../db');
 const { auth } = require('../auth');
+const { audit } = require('../audit');
 const { AppError, wrap, clean, int, isDate, pad, today } = require('../util');
 
 const router = express.Router();
@@ -37,12 +38,14 @@ router.post('/certificates', admin, wrap(async (req, res) => {
     await c.query(`UPDATE enrollments SET status = 'completed' WHERE id = $1`, [e.id]);
     return out;
   });
+  audit(req, 'certificate.issue', 'certificate', row.id, row.cert_no);
   res.status(201).json({ success: true, data: row });
 }));
 
 router.post('/certificates/:id/revoke', admin, wrap(async (req, res) => {
   const { rowCount } = await query(`UPDATE certificates SET revoked = $1 WHERE id = $2`, [req.body?.revoked !== false, int(req.params.id)]);
   if (!rowCount) throw new AppError('Certificate not found.', 404);
+  audit(req, req.body?.revoked === false ? 'certificate.restore' : 'certificate.revoke', 'certificate', int(req.params.id));
   res.json({ success: true });
 }));
 

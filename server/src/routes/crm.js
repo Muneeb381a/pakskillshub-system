@@ -5,16 +5,18 @@ const { auth } = require('../auth');
 const { AppError, wrap, clean, int, num, money, digits, validPhone, validEmail, pickPage, isDate } = require('../util');
 const { createStudent, enrollStudent, recordPayment } = require('../services/people');
 const { submitApplication } = require('./public');
+const { audit } = require('../audit');
 
 const router = express.Router();
 const staff = auth('admin', 'accountant');
 const admin = auth('admin');
+const desk = auth('admin', 'accountant', 'receptionist');
 
 const INQ_STATUS = ['new', 'contacted', 'interested', 'converted', 'lost'];
 const SOURCES = ['website', 'walk_in', 'phone', 'whatsapp', 'facebook', 'instagram', 'referral', 'other'];
 
 // ── Inquiries ────────────────────────────────────────────────────────────────
-router.get('/inquiries', staff, wrap(async (req, res) => {
+router.get('/inquiries', desk, wrap(async (req, res) => {
   const { status, search } = req.query;
   const params = [];
   let where = 'WHERE 1=1';
@@ -29,7 +31,7 @@ router.get('/inquiries', staff, wrap(async (req, res) => {
   res.json({ success: true, data: rows, total: t.c });
 }));
 
-router.post('/inquiries', staff, wrap(async (req, res) => {
+router.post('/inquiries', desk, wrap(async (req, res) => {
   const b = req.body || {};
   const full_name = clean(b.full_name, 150);
   const phone = digits(b.phone);
@@ -43,7 +45,7 @@ router.post('/inquiries', staff, wrap(async (req, res) => {
   res.status(201).json({ success: true, data: row });
 }));
 
-router.patch('/inquiries/:id', staff, wrap(async (req, res) => {
+router.patch('/inquiries/:id', desk, wrap(async (req, res) => {
   const b = req.body || {};
   if (b.status !== undefined && !INQ_STATUS.includes(b.status)) throw new AppError('Invalid status.');
   if (b.follow_up_date && !isDate(b.follow_up_date)) throw new AppError('Invalid follow-up date.');
@@ -62,12 +64,12 @@ router.delete('/inquiries/:id', admin, wrap(async (req, res) => {
   res.json({ success: true });
 }));
 
-router.get('/inquiries/:id/notes', staff, wrap(async (req, res) => {
+router.get('/inquiries/:id/notes', desk, wrap(async (req, res) => {
   const { rows } = await query(`SELECT id, note, created_by, created_at FROM inquiry_notes WHERE inquiry_id = $1 ORDER BY created_at DESC`, [int(req.params.id)]);
   res.json({ success: true, data: rows });
 }));
 
-router.post('/inquiries/:id/notes', staff, wrap(async (req, res) => {
+router.post('/inquiries/:id/notes', desk, wrap(async (req, res) => {
   const note = clean(req.body?.note, 1000);
   if (!note) throw new AppError('Write a note first.');
   const id = int(req.params.id);
@@ -79,34 +81,44 @@ router.post('/inquiries/:id/notes', staff, wrap(async (req, res) => {
 }));
 
 // ── Applications ─────────────────────────────────────────────────────────────
-router.get('/applications', staff, wrap(async (req, res) => {
+router.get('/applications', desk, wrap(async (req, res) => {
   const { status, search, course_id } = req.query;
   const params = [];
   let where = 'WHERE 1=1';
-  if (['pending', 'approved', 'rejected'].includes(status)) { params.push(status); where += ` AND a.status = $${params.length}`; }
+  if (['pending', 'approved', 'rejected', 'waitlist'].includes(status)) { params.push(status); where += ` AND a.status = $${params.length}`; }
   if (course_id) { params.push(int(course_id) || 0); where += ` AND a.course_id = $${params.length}`; }
   if (search) { params.push(`%${search}%`); where += ` AND (a.full_name ILIKE $${params.length} OR a.phone ILIKE $${params.length} OR a.tracking_code ILIKE $${params.length} OR a.cnic ILIKE $${params.length})`; }
   const { limit, offset } = pickPage(req.query);
   const { rows } = await query(
-    `SELECT a.*, c.name AS course_name, c.code AS course_code, c.fee, c.registration_fee, c.installments, b.name AS batch_name
-       FROM applications a JOIN courses c ON c.id = a.course_id LEFT JOIN batches b ON b.id = a.batch_id
-      ${where} ORDER BY (a.status = 'pending') DESC, a.created_at DESC LIMIT ${limit} OFFSET ${offset}`, params);
+    `SELECT a.*, c.name AS course_name, c.code AS course_code, c.fee, c.registration_fee, c.installments, b.name AS batch_name,
+       (CASE WHEN p.id IS NULL OR NOT p.is_active OR p.valid_until < CURRENT_DATE OR (p.max_uses IS NOT NULL AND p.used >= p.max_uses) THEN 0
+             WHEN p.kind = 'percent' THEN ROUND(c.fee * p.value / 100) ELSE LEAST(p.value, c.fee) END)::float AS promo_discount
+       FROM applications a JOIN courses c ON c.id = a.course_id LEFT JOIN batches b ON b.id = a.batch_id LEFT JOIN promo_codes p ON p.code = a.promo_code
+      ${where} ORDER BY (a.status IN ('pending','waitlist')) DESC, (a.status = 'pending') DESC, a.created_at DESC LIMIT ${limit} OFFSET ${offset}`, params);
   const { rows: [t] } = await query(`SELECT COUNT(*)::int AS c FROM applications a ${where}`, params);
   res.json({ success: true, data: rows, total: t.c });
 }));
 
-router.post('/applications', staff, wrap(async (req, res) => {
+router.post('/applications', desk, wrap(async (req, res) => {
   const d = await submitApplication({ ...req.body, website: undefined });
   res.status(201).json({ success: true, data: d });
 }));
 
-router.post('/applications/:id/reject', staff, wrap(async (req, res) => {
+router.post('/applications/:id/reject', desk, wrap(async (req, res) => {
   const note = clean(req.body?.note, 500);
   if (!note) throw new AppError('Please add a reason for rejection.');
   const { rows: [row] } = await query(
-    `UPDATE applications SET status='rejected', review_note=$1, reviewed_by=$2, reviewed_at=NOW() WHERE id=$3 AND status='pending' RETURNING id`,
+    `UPDATE applications SET status='rejected', review_note=$1, reviewed_by=$2, reviewed_at=NOW() WHERE id=$3 AND status IN ('pending','waitlist') RETURNING id`,
     [note, req.user.name, int(req.params.id)]);
   if (!row) throw new AppError('Only pending applications can be rejected.', 409);
+  audit(req, 'application.reject', 'application', row.id, note);
+  res.json({ success: true });
+}));
+
+router.post('/applications/:id/waitlist', desk, wrap(async (req, res) => {
+  const { rows: [row] } = await query(`UPDATE applications SET status='waitlist', review_note=$1 WHERE id=$2 AND status='pending' RETURNING id`, [clean(req.body?.note, 300), int(req.params.id)]);
+  if (!row) throw new AppError('Only pending applications can be put on the waiting list.', 409);
+  audit(req, 'application.waitlist', 'application', row.id);
   res.json({ success: true });
 }));
 
@@ -116,7 +128,7 @@ router.post('/applications/:id/approve', staff, wrap(async (req, res) => {
   const result = await tx(async (c) => {
     const { rows: [app] } = await c.query(`SELECT * FROM applications WHERE id = $1 FOR UPDATE`, [int(req.params.id)]);
     if (!app) throw new AppError('Application not found.', 404);
-    if (app.status !== 'pending') throw new AppError('This application has already been reviewed.', 409);
+    if (!['pending', 'waitlist'].includes(app.status)) throw new AppError('This application has already been reviewed.', 409);
 
     const { rows: [course] } = await c.query(`SELECT * FROM courses WHERE id = $1`, [app.course_id]);
     const batchId = int(b.batch_id) || app.batch_id;
@@ -126,7 +138,16 @@ router.post('/applications/:id/approve', staff, wrap(async (req, res) => {
     const { rows: [cnt] } = await c.query(`SELECT COUNT(*)::int AS n FROM enrollments WHERE batch_id = $1 AND status = 'active'`, [batch.id]);
     if (cnt.n >= batch.capacity && !b.override_capacity) throw new AppError(`Batch is full (${cnt.n}/${batch.capacity}). Increase capacity or confirm override.`, 409, 'BATCH_FULL');
 
-    const discount = Math.max(0, num(b.discount));
+    let discount = Math.max(0, num(b.discount));
+    let promoDiscount = 0;
+    if (app.promo_code) {
+      const { rows: [pc] } = await c.query(`SELECT * FROM promo_codes WHERE code = $1 FOR UPDATE`, [app.promo_code]);
+      if (pc && pc.is_active && (!pc.valid_until || new Date(pc.valid_until) >= new Date(new Date().toDateString())) && (pc.max_uses == null || pc.used < pc.max_uses)) {
+        promoDiscount = pc.kind === 'percent' ? Math.round((Number(course.fee) * Number(pc.value)) / 100) : Math.min(Number(pc.value), Number(course.fee));
+        await c.query(`UPDATE promo_codes SET used = used + 1 WHERE id = $1`, [pc.id]);
+      }
+    }
+    discount = Math.min(Number(course.fee), discount + promoDiscount);
     if (discount > Number(course.fee)) throw new AppError('Discount cannot be more than the course fee.');
 
     const { student, credentials } = await createStudent(c, app);
@@ -149,7 +170,8 @@ router.post('/applications/:id/approve', staff, wrap(async (req, res) => {
       [student.id, batch.id, clean(b.note, 500), req.user.name, app.id]);
     return { student: { id: student.id, name: student.full_name, student_no: student.student_no }, credentials, enrollment_id: enrollment.id, batch: { id: batch.id, name: batch.name }, invoices, receipts };
   });
-  res.json({ success: true, data: result });
+  audit(req, 'application.approve', 'application', int(req.params.id), `${result.student.student_no}`);
+  res.json({ success: true, data: { ...result, promo_discount: undefined } });
 }));
 
 module.exports = router;

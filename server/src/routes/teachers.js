@@ -1,6 +1,7 @@
 /** Teachers (with optional login) and monthly payroll. */
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const { audit } = require('../audit');
 const { query, tx } = require('../db');
 const { auth } = require('../auth');
 const { AppError, wrap, clean, int, num, money, isDate, validEmail, validPhone, digits, ym, today } = require('../util');
@@ -97,9 +98,14 @@ router.get('/payroll', staff, wrap(async (req, res) => {
 // Create pending salary rows for every active teacher (idempotent).
 router.post('/payroll/generate', staff, wrap(async (req, res) => {
   const month = monthOf(req.body?.month);
+  // Each recorded absence costs one day of pay (salary / 26 working days).
   const { rowCount } = await query(
-    `INSERT INTO salary_payments (teacher_id, month, base, net)
-     SELECT id, $1, base_salary, base_salary FROM teachers WHERE status = 'active' AND base_salary > 0
+    `INSERT INTO salary_payments (teacher_id, month, base, deductions, net, note)
+     SELECT t.id, $1, t.base_salary, LEAST(t.base_salary, ROUND(t.base_salary / 26.0 * ab.n)), t.base_salary - LEAST(t.base_salary, ROUND(t.base_salary / 26.0 * ab.n)),
+            CASE WHEN ab.n > 0 THEN ab.n || ' absent day(s) deducted' END
+       FROM teachers t
+       CROSS JOIN LATERAL (SELECT COUNT(*)::int AS n FROM teacher_attendance a WHERE a.teacher_id = t.id AND a.status = 'absent' AND to_char(a.date,'YYYY-MM') = $1) ab
+      WHERE t.status = 'active' AND t.base_salary > 0
      ON CONFLICT (teacher_id, month) DO NOTHING`, [month]);
   res.json({ success: true, created: rowCount, month });
 }));
@@ -128,12 +134,14 @@ router.post('/payroll/:id/pay', staff, wrap(async (req, res) => {
   const { rows: [row] } = await query(
     `UPDATE salary_payments SET status='paid', paid_on=$1, method=$2 WHERE id=$3 AND status <> 'paid' RETURNING *`, [paid_on, method, int(req.params.id)]);
   if (!row) throw new AppError('Salary record not found or already paid.', 409);
+  audit(req, 'payroll.pay', 'salary', row.id, `${row.month} net ${row.net}`);
   res.json({ success: true, data: row });
 }));
 
 router.post('/payroll/:id/unpay', admin, wrap(async (req, res) => {
   const { rows: [row] } = await query(`UPDATE salary_payments SET status='pending', paid_on=NULL, method=NULL WHERE id=$1 AND status='paid' RETURNING *`, [int(req.params.id)]);
   if (!row) throw new AppError('Salary record not found or not paid.', 409);
+  audit(req, 'payroll.unpay', 'salary', row.id, row.month);
   res.json({ success: true, data: row });
 }));
 

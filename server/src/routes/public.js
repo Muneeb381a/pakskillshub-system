@@ -34,7 +34,27 @@ router.get('/info', readLimiter, wrap(async (_req, res) => {
             GREATEST(b.capacity - (SELECT COUNT(*) FROM enrollments e WHERE e.batch_id = b.id AND e.status = 'active'), 0)::int AS seats_left
        FROM batches b WHERE b.admissions_open AND b.status = 'active'
       ORDER BY b.start_date NULLS LAST, b.id`);
-  res.json({ success: true, data: { institute: settings, courses, batches } });
+  const { rows: [lg] } = await query(`SELECT 1 FROM settings WHERE key = 'institute_logo' AND value <> ''`);
+  const { rows: testimonials } = await query(`SELECT id, name, course, text, rating FROM testimonials WHERE is_published ORDER BY sort_order, id DESC LIMIT 12`);
+  res.json({ success: true, data: { institute: { ...settings, has_logo: !!lg }, courses, batches, testimonials } });
+}));
+
+router.get('/logo', readLimiter, wrap(async (_req, res) => {
+  const { rows: [r] } = await query(`SELECT value FROM settings WHERE key = 'institute_logo'`);
+  const m = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(r?.value || '');
+  if (!m) throw new AppError('No logo.', 404);
+  res.set('Content-Type', m[1]).set('Cache-Control', 'public, max-age=300').send(Buffer.from(m[2], 'base64'));
+}));
+
+// Check a promo code (so the applicant sees the saving before submitting).
+router.get('/promo/:code', readLimiter, wrap(async (req, res) => {
+  const { rows: [p] } = await query(`SELECT * FROM promo_codes WHERE code = $1`, [String(req.params.code).toUpperCase().slice(0, 30)]);
+  const ok = p && p.is_active && (!p.valid_until || new Date(p.valid_until) >= new Date(new Date().toDateString())) && (p.max_uses == null || p.used < p.max_uses);
+  if (!ok) throw new AppError('This promo code is not valid.', 404);
+  let saving = null;
+  const { rows: [c] } = await query(`SELECT fee FROM courses WHERE id = $1`, [int(req.query.course_id) || 0]);
+  if (c) saving = p.kind === 'percent' ? Math.round((Number(c.fee) * Number(p.value)) / 100) : Math.min(Number(p.value), Number(c.fee));
+  res.json({ success: true, data: { code: p.code, kind: p.kind, value: Number(p.value), description: p.description, saving } });
 }));
 
 router.post('/inquiries', writeLimiter, wrap(async (req, res) => {
@@ -105,7 +125,7 @@ async function submitApplication(b) {
   if (payment_method && payment_method !== 'pay_at_campus' && payment_amount > 0 && !payment_ref && !proof) {
     throw new AppError('Please add the transaction ID or upload the payment receipt.');
   }
-  const { rows: dup } = await query(`SELECT 1 FROM applications WHERE phone = $1 AND course_id = $2 AND status = 'pending' LIMIT 1`, [phone, course.id]);
+  const { rows: dup } = await query(`SELECT 1 FROM applications WHERE phone = $1 AND course_id = $2 AND status IN ('pending','waitlist') LIMIT 1`, [phone, course.id]);
   if (dup.length) throw new AppError('You already have a pending application for this course. Our team will contact you soon.', 409);
 
   let app;
@@ -113,11 +133,12 @@ async function submitApplication(b) {
     try {
       const { rows: [row] } = await query(
         `INSERT INTO applications (tracking_code, course_id, batch_id, full_name, father_name, gender, date_of_birth, cnic, phone, whatsapp,
-           email, city, address, education, occupation, how_heard, message, payment_method, payment_amount, payment_ref, payment_proof_url)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING id, tracking_code, created_at`,
+           email, city, address, education, occupation, how_heard, message, payment_method, payment_amount, payment_ref, payment_proof_url, promo_code, referred_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23) RETURNING id, tracking_code, created_at`,
         [trackingCode(), course.id, batch_id, full_name, clean(b.father_name, 150), ['male', 'female', 'other'].includes(b.gender) ? b.gender : null,
          b.date_of_birth || null, cnic, phone, whatsapp, email, clean(b.city, 100), clean(b.address, 400), clean(b.education, 150),
-         clean(b.occupation, 150), clean(b.how_heard, 100), clean(b.message, 1000), payment_method, payment_amount, payment_ref, proof]);
+         clean(b.occupation, 150), clean(b.how_heard, 100), clean(b.message, 1000), payment_method, payment_amount, payment_ref, proof,
+         clean(b.promo_code, 30)?.toUpperCase() || null, clean(b.referred_by, 150)]);
       app = row;
     } catch (e) { if (!(e.code === '23505' && /tracking_code/.test(e.detail || ''))) throw e; }
   }

@@ -3,6 +3,7 @@ const express = require('express');
 const { query } = require('../db');
 const { auth } = require('../auth');
 const { AppError, wrap, clean, num, int, isDate } = require('../util');
+const { audit } = require('../audit');
 
 const router = express.Router();
 const admin = auth('admin');
@@ -26,7 +27,7 @@ function courseFields(b) {
   };
 }
 
-router.get('/courses', auth('admin', 'accountant', 'teacher'), wrap(async (_req, res) => {
+router.get('/courses', auth('admin', 'accountant', 'receptionist', 'teacher'), wrap(async (_req, res) => {
   const { rows } = await query(
     `SELECT c.*,
        (SELECT COUNT(*)::int FROM batches b WHERE b.course_id = c.id) AS batches,
@@ -70,7 +71,7 @@ router.delete('/courses/:id', admin, wrap(async (req, res) => {
 }));
 
 // ── Batches ──────────────────────────────────────────────────────────────────
-router.get('/batches', auth('admin', 'accountant', 'teacher'), wrap(async (req, res) => {
+router.get('/batches', auth('admin', 'accountant', 'receptionist', 'teacher'), wrap(async (req, res) => {
   const params = [];
   let where = 'WHERE 1=1';
   if (req.query.course_id) { params.push(int(req.query.course_id) || 0); where += ` AND b.course_id = $${params.length}`; }
@@ -92,19 +93,33 @@ async function saveBatch(req, res, id) {
   if (b.start_date && !isDate(b.start_date)) throw new AppError('Invalid start date.');
   if (b.end_date && !isDate(b.end_date)) throw new AppError('Invalid end date.');
   if (b.start_date && b.end_date && b.end_date < b.start_date) throw new AppError('End date cannot be before the start date.');
+  const days = clean(b.class_days, 30);
+  const t1 = /^\d{2}:\d{2}$/.test(b.start_time || '') ? b.start_time : null;
+  const t2 = /^\d{2}:\d{2}$/.test(b.end_time || '') ? b.end_time : null;
+  if (t1 && t2 && t2 <= t1) throw new AppError('Class end time must be after the start time.');
+  if (days && t1 && t2 && !b.force && String(b.status || 'active') === 'active') {
+    const mine = days.split(',').map((d) => d.trim()).filter(Boolean);
+    const { rows: others } = await query(
+      `SELECT b2.name, b2.class_days, b2.room, b2.teacher_id FROM batches b2
+        WHERE b2.status = 'active' AND b2.id <> COALESCE($1, -1) AND b2.class_days IS NOT NULL AND b2.start_time IS NOT NULL AND b2.end_time IS NOT NULL
+          AND b2.start_time < $3::time AND b2.end_time > $2::time`, [id, t1, t2]);
+    const hit = others.find((o) => o.class_days.split(',').some((d) => mine.includes(d.trim()))
+      && ((int(b.teacher_id) && o.teacher_id === int(b.teacher_id)) || (clean(b.room, 30) && o.room && o.room.toLowerCase() === clean(b.room, 30).toLowerCase())));
+    if (hit) throw new AppError(`Time clash with "${hit.name}" (same teacher or room at an overlapping time). Change the time or tick "save anyway".`, 409, 'CLASH');
+  }
   const vals = [course.id, label, `${course.name} – ${label}`.slice(0, 200), b.start_date || null, b.end_date || null, clean(b.schedule, 150),
     ['onsite', 'online', 'hybrid'].includes(b.mode) ? b.mode : 'onsite', Math.max(1, Math.round(num(b.capacity, 25))), clean(b.room, 30),
-    int(b.teacher_id), !!b.admissions_open, ['active', 'completed', 'inactive'].includes(b.status) ? b.status : 'active'];
+    int(b.teacher_id), !!b.admissions_open, ['active', 'completed', 'inactive'].includes(b.status) ? b.status : 'active', days, t1, t2];
   let row;
   if (id) {
     ({ rows: [row] } = await query(
-      `UPDATE batches SET course_id=$1,label=$2,name=$3,start_date=$4,end_date=$5,schedule=$6,mode=$7,capacity=$8,room=$9,teacher_id=$10,admissions_open=$11,status=$12
-        WHERE id=$13 RETURNING *`, [...vals, id]));
+      `UPDATE batches SET course_id=$1,label=$2,name=$3,start_date=$4,end_date=$5,schedule=$6,mode=$7,capacity=$8,room=$9,teacher_id=$10,admissions_open=$11,status=$12,class_days=$13,start_time=$14,end_time=$15
+        WHERE id=$16 RETURNING *`, [...vals, id]));
     if (!row) throw new AppError('Batch not found.', 404);
   } else {
     ({ rows: [row] } = await query(
-      `INSERT INTO batches (course_id,label,name,start_date,end_date,schedule,mode,capacity,room,teacher_id,admissions_open,status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`, vals));
+      `INSERT INTO batches (course_id,label,name,start_date,end_date,schedule,mode,capacity,room,teacher_id,admissions_open,status,class_days,start_time,end_time)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`, vals));
   }
   res.status(id ? 200 : 201).json({ success: true, data: row });
 }

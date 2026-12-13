@@ -262,3 +262,113 @@ CREATE TABLE IF NOT EXISTS certificates (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (student_id, course_id)
 );
+
+-- ═════════════ v2 additions (all idempotent) ═════════════
+
+-- Extra role: receptionist (admission desk)
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('admin','accountant','receptionist','teacher','student'));
+
+-- Waiting list for full batches
+ALTER TABLE applications DROP CONSTRAINT IF EXISTS applications_status_check;
+ALTER TABLE applications ADD CONSTRAINT applications_status_check CHECK (status IN ('pending','approved','rejected','waitlist'));
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS promo_code  VARCHAR(30);
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS referred_by VARCHAR(150);
+
+-- Structured timetable
+ALTER TABLE batches ADD COLUMN IF NOT EXISTS class_days VARCHAR(30);   -- 'Mon,Wed,Fri'
+ALTER TABLE batches ADD COLUMN IF NOT EXISTS start_time TIME;
+ALTER TABLE batches ADD COLUMN IF NOT EXISTS end_time   TIME;
+
+-- Assessments & results
+CREATE TABLE IF NOT EXISTS assessments (
+  id          SERIAL PRIMARY KEY,
+  batch_id    INT NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+  title       VARCHAR(150) NOT NULL,
+  kind        VARCHAR(12) NOT NULL DEFAULT 'quiz' CHECK (kind IN ('quiz','assignment','midterm','final','project')),
+  total_marks NUMERIC(7,2) NOT NULL CHECK (total_marks > 0),
+  held_on     DATE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_assess_batch ON assessments(batch_id);
+CREATE TABLE IF NOT EXISTS assessment_marks (
+  assessment_id INT NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
+  student_id    INT NOT NULL REFERENCES students(id)    ON DELETE CASCADE,
+  marks         NUMERIC(7,2) CHECK (marks >= 0),
+  remark        VARCHAR(200),
+  PRIMARY KEY (assessment_id, student_id)
+);
+
+-- Class materials
+CREATE TABLE IF NOT EXISTS materials (
+  id         SERIAL PRIMARY KEY,
+  batch_id   INT NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+  title      VARCHAR(200) NOT NULL,
+  kind       VARCHAR(12) NOT NULL DEFAULT 'link' CHECK (kind IN ('link','slides','video','assignment','note')),
+  url        TEXT,
+  note       TEXT,
+  created_by VARCHAR(100),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_materials_batch ON materials(batch_id);
+
+-- Teacher attendance
+CREATE TABLE IF NOT EXISTS teacher_attendance (
+  teacher_id INT  NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+  date       DATE NOT NULL,
+  status     VARCHAR(8) NOT NULL CHECK (status IN ('present','absent','late','leave')),
+  note       VARCHAR(200),
+  PRIMARY KEY (teacher_id, date)
+);
+
+-- Discount codes
+CREATE TABLE IF NOT EXISTS promo_codes (
+  id          SERIAL PRIMARY KEY,
+  code        VARCHAR(30) NOT NULL UNIQUE,
+  description VARCHAR(200),
+  kind        VARCHAR(8) NOT NULL CHECK (kind IN ('percent','fixed')),
+  value       NUMERIC(10,2) NOT NULL CHECK (value > 0),
+  valid_until DATE,
+  max_uses    INT,
+  used        INT NOT NULL DEFAULT 0,
+  is_active   BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Website reviews (entered by staff with the student's permission)
+CREATE TABLE IF NOT EXISTS testimonials (
+  id           SERIAL PRIMARY KEY,
+  name         VARCHAR(100) NOT NULL,
+  course       VARCHAR(150),
+  text         TEXT NOT NULL,
+  rating       INT NOT NULL DEFAULT 5 CHECK (rating BETWEEN 1 AND 5),
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order   INT NOT NULL DEFAULT 0,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Daily cash closing
+CREATE TABLE IF NOT EXISTS day_closings (
+  day        DATE PRIMARY KEY,
+  opening    NUMERIC(12,2) NOT NULL DEFAULT 0,
+  cash_in    NUMERIC(12,2) NOT NULL DEFAULT 0,
+  cash_out   NUMERIC(12,2) NOT NULL DEFAULT 0,
+  counted    NUMERIC(12,2) NOT NULL DEFAULT 0,
+  difference NUMERIC(12,2) NOT NULL DEFAULT 0,
+  note       TEXT,
+  closed_by  VARCHAR(100),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Audit trail
+CREATE TABLE IF NOT EXISTS audit_log (
+  id        BIGSERIAL PRIMARY KEY,
+  at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  user_id   INT,
+  user_name VARCHAR(100),
+  action    VARCHAR(60) NOT NULL,
+  entity    VARCHAR(40),
+  entity_id INT,
+  detail    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log(at DESC);

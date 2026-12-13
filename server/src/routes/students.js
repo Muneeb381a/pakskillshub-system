@@ -3,13 +3,15 @@ const bcrypt = require('bcryptjs');
 const { query, tx } = require('../db');
 const { auth } = require('../auth');
 const { AppError, wrap, clean, int, num, digits, validPhone, validEmail, pickPage, isDate, today } = require('../util');
+const { audit } = require('../audit');
 const { enrollStudent, genPassword } = require('../services/people');
 
 const router = express.Router();
 const staff = auth('admin', 'accountant');
 const admin = auth('admin');
+const desk = auth('admin', 'accountant', 'receptionist');
 
-router.get('/students', staff, wrap(async (req, res) => {
+router.get('/students', desk, wrap(async (req, res) => {
   const { search, status, batch_id, course_id } = req.query;
   const params = [];
   let where = 'WHERE 1=1';
@@ -42,10 +44,17 @@ async function studentProfile(id) {
              FROM attendance a JOIN batches b ON b.id = a.batch_id WHERE a.student_id = $1 GROUP BY b.id, b.name`, [id]),
     query(`SELECT ce.id, ce.cert_no, ce.grade, ce.issued_on, ce.revoked, co.name AS course_name FROM certificates ce JOIN courses co ON co.id = ce.course_id WHERE ce.student_id = $1 ORDER BY ce.issued_on DESC`, [id]),
   ]);
-  return { student, enrollments: enrollments.rows, invoices: invoices.rows, payments: payments.rows, attendance: attendance.rows, certificates: certificates.rows };
+  const [materials, results] = await Promise.all([
+    query(`SELECT m.id, m.title, m.kind, m.url, m.note, m.created_at, b.name AS batch_name FROM materials m JOIN batches b ON b.id = m.batch_id
+            WHERE m.batch_id IN (SELECT batch_id FROM enrollments WHERE student_id = $1) ORDER BY m.created_at DESC LIMIT 60`, [id]),
+    query(`SELECT a.id, a.title, a.kind, a.held_on, a.total_marks::float AS total, m.marks::float AS marks, b.name AS batch_name
+             FROM assessment_marks m JOIN assessments a ON a.id = m.assessment_id JOIN batches b ON b.id = a.batch_id
+            WHERE m.student_id = $1 AND m.marks IS NOT NULL ORDER BY a.held_on DESC NULLS LAST, a.id DESC`, [id]),
+  ]);
+  return { student, materials: materials.rows, results: results.rows, enrollments: enrollments.rows, invoices: invoices.rows, payments: payments.rows, attendance: attendance.rows, certificates: certificates.rows };
 }
 
-router.get('/students/:id', staff, wrap(async (req, res) => {
+router.get('/students/:id', desk, wrap(async (req, res) => {
   const data = await studentProfile(int(req.params.id));
   if (!data) throw new AppError('Student not found.', 404);
   res.json({ success: true, data });

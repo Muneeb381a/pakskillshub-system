@@ -4,6 +4,7 @@ const { query, tx } = require('../db');
 const { auth } = require('../auth');
 const { AppError, wrap, clean, int, num, money, pickPage, isDate, ym, invoiceNo, invoiceStatus } = require('../util');
 const { recordPayment } = require('../services/people');
+const { audit } = require('../audit');
 
 const router = express.Router();
 const staff = auth('admin', 'accountant');
@@ -52,6 +53,7 @@ router.post('/invoices', staff, wrap(async (req, res) => {
 
 // Change the discount on an invoice (never below what has been paid).
 router.patch('/invoices/:id', admin, wrap(async (req, res) => {
+  audit(req, 'invoice.discount', 'invoice', int(req.params.id), `discount=${req.body?.discount}`);
   const row = await tx(async (c) => {
     const { rows: [inv] } = await c.query(`SELECT * FROM invoices WHERE id = $1 FOR UPDATE`, [int(req.params.id)]);
     if (!inv) throw new AppError('Invoice not found.', 404);
@@ -66,6 +68,7 @@ router.patch('/invoices/:id', admin, wrap(async (req, res) => {
 }));
 
 router.post('/invoices/:id/cancel', admin, wrap(async (req, res) => {
+  audit(req, 'invoice.cancel', 'invoice', int(req.params.id));
   const { rows: [inv] } = await query(`SELECT paid FROM invoices WHERE id = $1`, [int(req.params.id)]);
   if (!inv) throw new AppError('Invoice not found.', 404);
   if (Number(inv.paid) > 0) throw new AppError('This invoice already has payments. Void them first.', 409);
@@ -124,6 +127,7 @@ router.post('/payments/:id/void', admin, wrap(async (req, res) => {
     await c.query(`UPDATE payments SET is_void = TRUE, void_reason = $1 WHERE id = $2`, [reason, p.id]);
     await c.query(`UPDATE invoices SET paid = $1, status = $2 WHERE id = $3`, [paid, invoiceStatus({ amount: inv.amount, discount: inv.discount, paid, status: inv.status }), inv.id]);
   });
+  audit(req, 'payment.void', 'payment', int(req.params.id), reason);
   res.json({ success: true });
 }));
 
@@ -182,13 +186,25 @@ ledger('expenses', 'expenses', 'expense_date', 'category');
 ledger('income', 'other_income', 'income_date', 'source');
 
 // ── Dashboard & reports ──────────────────────────────────────────────────────
+async function lowAttendance() {
+  const { rows } = await query(
+    `SELECT s.id, s.student_no, s.full_name, s.phone, b.name AS batch_name, COUNT(*)::int AS sessions,
+            ROUND(100.0 * COUNT(*) FILTER (WHERE a.status IN ('present','late')) / COUNT(*))::int AS pct
+       FROM attendance a JOIN students s ON s.id = a.student_id JOIN batches b ON b.id = a.batch_id
+       JOIN enrollments e ON e.student_id = a.student_id AND e.batch_id = a.batch_id AND e.status = 'active'
+      GROUP BY s.id, b.id HAVING COUNT(*) >= 4 AND 100.0 * COUNT(*) FILTER (WHERE a.status IN ('present','late')) / COUNT(*) < 75
+      ORDER BY pct, s.full_name LIMIT 10`);
+  return rows;
+}
+
 router.get('/dashboard', staff, wrap(async (_req, res) => {
   const month = ym();
   const q = (sql, p) => query(sql, p).then((r) => r.rows);
+  const low_attendance = await lowAttendance();
   const [[leads], [apps], [students], [fees], [outstanding], [expenses], [salaries], [otherIncome], trend, courses, recent, overdue] = await Promise.all([
     q(`SELECT COUNT(*) FILTER (WHERE status='new')::int AS new_inquiries,
               COUNT(*) FILTER (WHERE follow_up_date <= CURRENT_DATE AND status NOT IN ('converted','lost'))::int AS follow_ups_due, COUNT(*)::int AS total FROM inquiries`),
-    q(`SELECT COUNT(*) FILTER (WHERE status='pending')::int AS pending, COUNT(*) FILTER (WHERE status='approved')::int AS approved FROM applications`),
+    q(`SELECT COUNT(*) FILTER (WHERE status='pending')::int AS pending, COUNT(*) FILTER (WHERE status='waitlist')::int AS waitlist, COUNT(*) FILTER (WHERE status='approved')::int AS approved FROM applications`),
     q(`SELECT COUNT(*)::int AS active FROM students WHERE status = 'active'`),
     q(`SELECT COALESCE(SUM(amount),0)::float AS v FROM payments WHERE NOT is_void AND to_char(paid_on,'YYYY-MM') = $1`, [month]),
     q(`SELECT COALESCE(SUM(amount - discount - paid),0)::float AS v, COUNT(*)::int AS n FROM invoices WHERE status IN ('unpaid','partial')`),
@@ -214,7 +230,7 @@ router.get('/dashboard', staff, wrap(async (_req, res) => {
       fees_collected: fees.v, other_income: otherIncome.v, expenses: expenses.v, salaries_paid: salaries.paid, salaries_pending: salaries.pending,
       net: money(fees.v + otherIncome.v - expenses.v - salaries.paid), outstanding: outstanding.v, outstanding_invoices: outstanding.n,
     },
-    trend, courses, recent_applications: recent,
+    trend, courses, recent_applications: recent, low_attendance,
   } });
 }));
 
@@ -248,6 +264,41 @@ router.get('/reports/defaulters', staff, wrap(async (_req, res) => {
        FROM invoices i JOIN students s ON s.id = i.student_id
       WHERE i.status IN ('unpaid','partial') AND i.due_date < CURRENT_DATE GROUP BY s.id ORDER BY MIN(i.due_date)`);
   res.json({ success: true, data: rows });
+}));
+
+// Printable fee voucher for one invoice (with where to pay).
+router.get('/invoices/:id/voucher', auth('admin', 'accountant', 'student'), wrap(async (req, res) => {
+  const { rows: [i] } = await query(
+    `SELECT i.*, (i.amount - i.discount - i.paid)::float AS balance, s.full_name, s.student_no, s.father_name, s.phone
+       FROM invoices i JOIN students s ON s.id = i.student_id WHERE i.id = $1`, [int(req.params.id)]);
+  if (!i || (req.user.role === 'student' && i.student_id !== req.user.entity_id)) throw new AppError('Invoice not found.', 404);
+  const { rows: s } = await query(`SELECT key, value FROM settings WHERE key IN ('institute_name','institute_phone','institute_email','institute_city','payment_note','payment_accounts')`);
+  const { rows: enr } = await query(`SELECT c.name AS course_name, b.name AS batch_name FROM enrollments e JOIN courses c ON c.id = e.course_id JOIN batches b ON b.id = e.batch_id WHERE e.student_id = $1 AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`, [i.student_id]);
+  res.json({ success: true, data: { invoice: i, enrollment: enr[0] || null, institute: Object.fromEntries(s.map((r) => [r.key, r.value])) } });
+}));
+
+// Revenue per course.
+router.get('/reports/courses', staff, wrap(async (_req, res) => {
+  const { rows } = await query(
+    `SELECT c.id, c.name,
+       (SELECT COUNT(*)::int FROM enrollments e WHERE e.course_id = c.id AND e.status = 'active') AS students,
+       COALESCE((SELECT SUM(i.amount - i.discount) FROM invoices i WHERE i.status <> 'cancelled' AND i.student_id IN (SELECT student_id FROM enrollments WHERE course_id = c.id)),0)::float AS billed,
+       COALESCE((SELECT SUM(p.amount) FROM payments p WHERE NOT p.is_void AND p.student_id IN (SELECT student_id FROM enrollments WHERE course_id = c.id)),0)::float AS collected
+       FROM courses c WHERE c.is_active OR EXISTS (SELECT 1 FROM enrollments e WHERE e.course_id = c.id) ORDER BY collected DESC, c.name`);
+  res.json({ success: true, data: rows.map((r) => ({ ...r, outstanding: money(r.billed - r.collected) })) });
+}));
+
+// Referral & promo performance.
+router.get('/reports/referrals', staff, wrap(async (_req, res) => {
+  const [promos, referrers, sources] = await Promise.all([
+    query(`SELECT p.code, p.kind, p.value::float AS value, p.used, p.max_uses, p.is_active,
+             (SELECT COUNT(*)::int FROM applications a WHERE a.promo_code = p.code) AS applications FROM promo_codes p ORDER BY p.used DESC, p.code`),
+    query(`SELECT referred_by AS name, COUNT(*)::int AS applications, COUNT(*) FILTER (WHERE status = 'approved')::int AS admitted
+             FROM applications WHERE referred_by IS NOT NULL AND referred_by <> '' GROUP BY referred_by ORDER BY admitted DESC, applications DESC LIMIT 50`),
+    query(`SELECT COALESCE(NULLIF(how_heard,''),'Not given') AS source, COUNT(*)::int AS applications, COUNT(*) FILTER (WHERE status = 'approved')::int AS admitted
+             FROM applications GROUP BY 1 ORDER BY applications DESC`),
+  ]);
+  res.json({ success: true, data: { promos: promos.rows, referrers: referrers.rows, sources: sources.rows } });
 }));
 
 module.exports = router;

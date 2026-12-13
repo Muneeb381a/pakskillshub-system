@@ -179,6 +179,123 @@ const ok = (c, m) => { assert.ok(c, m); pass++; };
     x = await call('GET', `/public/certificates/${cert.cert_no}`);
     ok(x.s === 404 || x.data?.revoked || x.data?.valid === false, 'revoked cert not valid');
 
+    // ── v2 features ──
+    const day = new Date().toISOString().slice(0, 10);
+    x = await call('GET', '/invoices', null, T);
+    const inv0 = x.data[0];
+    x = await call('GET', `/invoices/${inv0.id}/voucher`, null, T);
+    ok(x.s === 200 && x.data.invoice.invoice_no && x.data.institute, 'fee voucher');
+    ok((await call('GET', '/reports/courses', null, T)).s === 200, 'course revenue report');
+    ok((await call('GET', '/reports/referrals', null, T)).s === 200, 'referral report');
+    x = await call('GET', '/dashboard', null, T);
+    ok(Array.isArray(x.data.low_attendance), 'dashboard low attendance');
+
+    // export
+    const r = await fetch(base + '/export/students', { headers: { Authorization: 'Bearer ' + T } });
+    const csv = await r.text();
+    ok(r.status === 200 && /student_no/.test(csv) && /text\/csv/.test(r.headers.get('content-type')), 'csv export');
+    ok((await fetch(base + '/export/nope', { headers: { Authorization: 'Bearer ' + T } })).status === 404, 'unknown export 404');
+
+    // logo
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    ok((await call('PUT', '/settings', { institute_logo: 'data:text/html;base64,AAAA' }, T)).s === 400, 'bad logo rejected');
+    ok((await call('PUT', '/settings', { institute_logo: png }, T)).s === 200, 'logo saved');
+    const r2 = await fetch(base + '/public/logo');
+    ok(r2.status === 200 && r2.headers.get('content-type') === 'image/png', 'public logo served');
+    x = await call('GET', '/public/info');
+    ok(x.data.institute.has_logo === true, 'has_logo flag');
+
+    // assessments & results
+    x = await call('POST', '/assessments', { batch_id: batch.id, title: 'Quiz 1', kind: 'quiz', total_marks: 20 }, T);
+    ok(x.s === 201, 'assessment created');
+    const asx = x.data;
+    x = await call('GET', `/assessments/${asx.id}/marks`, null, T);
+    ok(x.s === 200 && x.data.students.length >= 1, 'marks sheet');
+    const stuId = x.data.students[0].student_id;
+    ok((await call('PUT', `/assessments/${asx.id}/marks`, { marks: [{ student_id: stuId, marks: 99 }] }, T)).s === 400, 'marks above total rejected');
+    ok((await call('PUT', `/assessments/${asx.id}/marks`, { marks: [{ student_id: stuId, marks: 18 }] }, T)).s === 200, 'marks saved');
+    x = await call('GET', `/batches/${batch.id}/results`, null, TT);
+    ok(x.s === 200 && x.data.students[0].percentage === 90 && x.data.students[0].grade === 'A', 'batch results + grade');
+    ok((await call('POST', '/assessments', { batch_id: batch.id, title: 'x', total_marks: 10 }, TT)).s === 201, 'teacher adds assessment to own batch');
+
+    // materials
+    x = await call('POST', '/materials', { batch_id: batch.id, title: 'Slides week 1', kind: 'slides', url: 'https://example.com/s' }, TT);
+    ok(x.s === 201, 'material added');
+    ok((await call('POST', '/materials', { batch_id: batch.id, title: 'bad', url: 'javascript:alert(1)' }, TT)).s === 400, 'unsafe material link rejected');
+
+    // timetable clash
+    x = await call('POST', '/batches', { course_id: c0.id, label: 'T1', capacity: 5, class_days: 'Mon,Wed', start_time: '10:00', end_time: '12:00', room: 'R1' }, T);
+    ok(x.s === 201, 'batch with timetable');
+    x = await call('POST', '/batches', { course_id: c0.id, label: 'T2', capacity: 5, class_days: 'Wed', start_time: '11:00', end_time: '13:00', room: 'r1' }, T);
+    ok(x.s === 409 && x.code === 'CLASH', 'timetable clash detected');
+    x = await call('POST', '/batches', { course_id: c0.id, label: 'T3', capacity: 5, class_days: 'Wed', start_time: '12:00', end_time: '13:00', room: 'R1' }, T);
+    ok(x.s === 201, 'back-to-back classes allowed');
+    ok((await call('GET', '/timetable', null, T)).data.length >= 2, 'timetable listed');
+
+    // teacher attendance -> payroll deduction
+    x = await call('GET', '/teachers', null, T);
+    const tid = x.data[0].id;
+    
+
+    ok((await call('PUT', '/teacher-attendance', { date: day, records: [{ teacher_id: tid, status: 'present' }] }, T)).s === 200, 'teacher attendance saved');
+    x = await call('GET', '/teacher-attendance/summary', null, T);
+    ok(x.s === 200 && x.data.rows.length >= 1, 'teacher attendance summary');
+
+    // promo codes + waitlist
+    x = await call('POST', '/promos', { code: 'save10', kind: 'percent', value: 10, max_uses: 5 }, T);
+    ok(x.s === 201 && x.data.code === 'SAVE10', 'promo created');
+    ok((await call('POST', '/promos', { code: 'save10', kind: 'percent', value: 10 }, T)).s === 409, 'duplicate promo blocked');
+    x = await call('GET', `/public/promo/SAVE10?course_id=${c0.id}`);
+    ok(x.s === 200 && x.data.kind === 'percent', 'public promo check');
+    ok((await call('GET', '/public/promo/NOPE')).s === 404, 'unknown promo 404');
+
+    // testimonials
+    x = await call('POST', '/testimonials', { name: 'Ali', course: 'Web', text: 'Great teachers', rating: 5 }, T);
+    ok(x.s === 201, 'testimonial created');
+    x = await call('GET', '/public/info');
+    ok(x.data.testimonials.length === 1, 'testimonial public');
+
+    // cash closing
+    x = await call('GET', `/closings?day=${day}`, null, T);
+    ok(x.s === 200 && typeof x.data.live.expected === 'number', 'closing figures');
+    const exp = x.data.live.expected;
+    x = await call('PUT', '/closings', { day, counted: Math.max(0, exp) }, T);
+    ok(x.s === 200 && Math.abs(Number(x.data.difference) - (exp < 0 ? -exp : 0)) < 0.01, 'day closed, difference computed');
+
+    // receptionist role + audit
+    x = await call('POST', '/users', { username: 'desk1', name: 'Front Desk', role: 'receptionist' }, T);
+    ok(x.s === 201, 'receptionist created');
+    const dl = x.login;
+    x = await call('POST', '/auth/login', { username: dl.username, password: dl.temp_password });
+    await call('POST', '/auth/change-password', { current_password: dl.temp_password, new_password: 'Desk#2026xx' }, x.data.token);
+    x = await call('POST', '/auth/login', { username: 'desk1', password: 'Desk#2026xx' });
+    const RT = x.data.token;
+    ok((await call('GET', '/applications', null, RT)).s === 200, 'receptionist sees applications');
+    ok((await call('GET', '/counts', null, RT)).s === 200, 'receptionist counts');
+    ok((await call('GET', '/students', null, RT)).s === 200, 'receptionist views students');
+    ok((await call('GET', '/payments', null, RT)).s === 403, 'receptionist blocked from payments');
+    ok((await call('GET', '/payroll', null, RT)).s === 403, 'receptionist blocked from payroll');
+    ok((await call('GET', '/audit', null, RT)).s === 403, 'receptionist blocked from audit');
+    x = await call('GET', '/audit', null, T);
+    ok(x.s === 200 && x.data.length > 0, 'audit log has entries');
+
+    // promo applied at approval + waitlist
+    x = await call('POST', '/public/applications', { full_name: 'Zed Ali', phone: '03131234567', email: 'z@example.com', course_id: c0.id, promo_code: 'save10', referred_by: 'Sara Khan' });
+    ok(x.s === 201, 'application with promo');
+    x = await call('GET', '/applications?status=pending', null, T);
+    const zed = x.data.find((a) => a.full_name === 'Zed Ali');
+    ok(zed && zed.promo_discount === Math.round(Number(zed.fee) * 0.1), 'promo discount computed on application');
+    ok((await call('POST', `/applications/${zed.id}/waitlist`, { note: 'full' }, RT)).s === 200, 'receptionist can waitlist');
+    ok((await call('POST', `/applications/${zed.id}/approve`, { batch_id: 1 }, RT)).s === 403, 'receptionist cannot approve');
+    x = await call('GET', '/batches', null, T);
+    const open = x.data.find((b) => b.label === 'T3');
+    x = await call('POST', `/applications/${zed.id}/approve`, { batch_id: open.id }, T);
+    ok(x.s === 200, 'waitlisted application approved: ' + (x.message || ''));
+    x = await call('GET', '/promos', null, T);
+    ok(x.data.find((p) => p.code === 'SAVE10').used === 1, 'promo use counted');
+    x = await call('GET', '/reports/referrals', null, T);
+    ok(x.data.referrers.some((r) => r.name === 'Sara Khan' && r.admitted === 1), 'referral report');
+
     // settings
     x = await call('PUT', '/settings', { institute_phone: '0300 1111111' }, T);
     ok(x.s === 200 && x.data.institute_phone === '0300 1111111', 'settings');
