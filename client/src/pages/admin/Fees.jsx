@@ -2,9 +2,36 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { get, patch, post, errMsg } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import { ExportButton, Logo, useInfo } from '../../components/tools.jsx';
 import { Badge, Field, Loading, Modal, PageHeader, Print, Spinner, Stat, Table, dt, money, todayStr, useLoad } from '../../components/ui.jsx';
 
 const METHODS = ['cash', 'bank', 'easypaisa', 'jazzcash', 'cheque', 'other'];
+
+export function VoucherModal({ id, onClose }) {
+  const [r, loading] = useLoad(() => get(`/invoices/${id}/voucher`), [id]);
+  const v = r?.data;
+  const accounts = (v?.institute.payment_accounts || '').split('\n').filter(Boolean);
+  const copy = (label) => (
+    <div className="rounded-lg border-2 border-slate-800 p-5 text-sm">
+      <div className="flex items-center gap-3 border-b border-slate-300 pb-3"><Logo className="h-10 w-auto" />
+        <div className="flex-1 text-center"><div className="text-base font-extrabold">{v.institute.institute_name}</div><div className="text-xs text-slate-500">{v.institute.institute_city} · {v.institute.institute_phone}</div></div>
+        <span className="rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold tracking-widest text-white">FEE VOUCHER — {label}</span></div>
+      <div className="mt-3 grid grid-cols-2 gap-y-1"><div>Voucher no: <b>{v.invoice.invoice_no}</b></div><div className="text-right">Due date: <b>{dt(v.invoice.due_date)}</b></div>
+        <div>Student: <b>{v.invoice.full_name}</b></div><div className="text-right">ID: <b>{v.invoice.student_no}</b></div>
+        {v.enrollment && <div className="col-span-2">Course: <b>{v.enrollment.course_name}</b> · {v.enrollment.batch_name}</div>}
+        <div className="col-span-2">For: <b>{v.invoice.title}</b></div></div>
+      <div className="my-3 grid grid-cols-3 rounded bg-slate-100 p-2 text-center text-xs"><div>Amount<br /><b>{money(Number(v.invoice.amount) - Number(v.invoice.discount))}</b></div><div>Paid<br /><b>{money(v.invoice.paid)}</b></div><div>Payable<br /><b className="text-base">{money(v.invoice.balance)}</b></div></div>
+      {accounts.length > 0 && <div className="text-xs"><b>Pay to:</b><ul className="ml-4 list-disc">{accounts.map((a, n) => <li key={n}>{a}</li>)}</ul></div>}
+      {v.institute.payment_note && <div className="mt-1 text-xs text-slate-500">{v.institute.payment_note}</div>}
+      <div className="mt-6 flex justify-between text-xs text-slate-500"><span>Stamp &amp; signature ________</span><span>Date ________</span></div>
+    </div>
+  );
+  return (
+    <Modal title="Fee voucher" onClose={onClose} wide>
+      {loading ? <Loading /> : !v ? <p>Not found.</p> : <Print><div className="mx-auto max-w-xl space-y-4">{copy('STUDENT COPY')}{copy('OFFICE COPY')}</div></Print>}
+    </Modal>
+  );
+}
 
 export function PayModal({ invoice, onClose, onDone }) {
   const [f, setF] = useState({ amount: invoice.balance, method: 'cash', reference: '', paid_on: todayStr(), note: '' });
@@ -37,6 +64,7 @@ export function PaymentReceiptModal({ id, onClose }) {
       {loading ? <Loading /> : !p ? <p>Receipt not found.</p> : (
         <Print>
           <div className="mx-auto max-w-xl rounded-lg border-2 border-slate-800 p-6 text-sm">
+            <div className="flex justify-center"><Logo className="mb-2 h-12 w-auto" /></div>
             <div className="text-center"><div className="text-lg font-extrabold">{p.institute.institute_name}</div><div className="text-xs text-slate-500">{p.institute.institute_city} · {p.institute.institute_phone}</div>
               <div className="mt-2 inline-block rounded bg-slate-900 px-3 py-0.5 text-xs font-bold tracking-widest text-white">FEE RECEIPT{p.is_void ? ' — VOID' : ''}</div></div>
             <div className="mt-4 grid grid-cols-2 gap-y-1"><div>Receipt no: <b>{p.receipt_no}</b></div><div className="text-right">Date: <b>{dt(p.paid_on)}</b></div>
@@ -61,6 +89,7 @@ export default function Fees() {
   const [payFor, setPayFor] = useState(null);
   const [rec, setRec] = useState(null);
   const [voidFor, setVoidFor] = useState(null);
+  const [vch, setVch] = useState(null);
   const [reason, setReason] = useState('');
   const reload = () => { reloadI(); reloadP(); };
   const doVoid = async () => {
@@ -77,6 +106,7 @@ export default function Fees() {
       <div className="mb-3 flex flex-wrap gap-2">
         {tabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={tab === k ? 'btn-primary !py-1.5' : 'btn-ghost !py-1.5'}>{l}</button>)}
         <input className="input !w-56" placeholder="Search student / invoice / receipt" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <ExportButton type={tab === 'payments' ? 'payments' : 'invoices'} />
       </div>
       {tab !== 'payments' ? (li ? <Loading /> : (
         <>
@@ -85,7 +115,7 @@ export default function Fees() {
             {(inv?.data || []).map((i) => (
               <tr key={i.id}><td className="td text-slate-500">{i.invoice_no}</td><td className="td font-medium">{i.student_name}<div className="text-xs text-slate-400">{i.student_no}</div></td><td className="td">{i.title}</td>
                 <td className={`td ${i.is_overdue ? 'font-semibold text-red-600' : ''}`}>{dt(i.due_date)}</td><td className="td">{money(Number(i.amount) - Number(i.discount))}</td><td className="td">{money(i.paid)}</td><td className="td">{money(i.balance)}</td><td className="td"><Badge>{i.status}</Badge></td>
-                <td className="td whitespace-nowrap text-right">{['unpaid', 'partial'].includes(i.status) && <button className="btn-primary !py-1" onClick={() => setPayFor(i)}>Collect</button>}{user.role === 'admin' && i.status !== 'cancelled' && <button className="ml-1 text-xs text-slate-500 underline" onClick={() => discount(i)}>Discount</button>}</td></tr>
+                <td className="td whitespace-nowrap text-right">{['unpaid', 'partial'].includes(i.status) && <button className="btn-primary !py-1" onClick={() => setPayFor(i)}>Collect</button>}{i.status !== 'cancelled' && <button className="ml-1 text-xs text-brand-700 underline" onClick={() => setVch(i.id)}>Voucher</button>}{user.role === 'admin' && i.status !== 'cancelled' && <button className="ml-1 text-xs text-slate-500 underline" onClick={() => discount(i)}>Discount</button>}</td></tr>
             ))}
           </Table>
         </>
@@ -102,6 +132,7 @@ export default function Fees() {
       ))}
       {payFor && <PayModal invoice={payFor} onClose={() => setPayFor(null)} onDone={(pid) => { setPayFor(null); reload(); setRec(pid); }} />}
       {rec && <PaymentReceiptModal id={rec} onClose={() => setRec(null)} />}
+      {vch && <VoucherModal id={vch} onClose={() => setVch(null)} />}
       {voidFor && <Modal title="Void payment" onClose={() => setVoidFor(null)} footer={<button className="btn-danger" disabled={!reason.trim()} onClick={doVoid}>Void payment</button>}>
         <Field label="Reason"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></Field></Modal>}
     </>

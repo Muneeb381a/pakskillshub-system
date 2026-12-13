@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { GraduationCap, Mail, MapPin, Menu, Phone, X } from 'lucide-react';
-import { get } from '../../api.js';
+import { GraduationCap, Mail, MapPin, Menu, MessageCircle, Phone, X } from 'lucide-react';
+import { get, logoSrc } from '../../api.js';
+import { waLink } from '../../components/tools.jsx';
 import { useLoad } from '../../components/ui.jsx';
 
 const LINKS = [['/', 'Home', true], ['/courses', 'Courses'], ['/about', 'About'], ['/track', 'Track'], ['/verify', 'Verify']];
@@ -19,7 +20,7 @@ export default function PublicLayout() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2 font-bold text-slate-900" onClick={() => setOpen(false)}>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-sky-600 text-white shadow"><GraduationCap size={20} /></span>
+            {i.has_logo ? <img src={logoSrc()} alt="" className="h-9 w-auto object-contain" /> : <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-sky-600 text-white shadow"><GraduationCap size={20} /></span>}
             <span className="leading-tight">{i.institute_name || 'Purelogics Digital Institute'}</span>
           </Link>
           <nav className="hidden items-center gap-1 md:flex">
@@ -58,6 +59,10 @@ export default function PublicLayout() {
         </div>
         <div className="border-t border-slate-800 py-4 text-center text-xs text-slate-500">© {new Date().getFullYear()} {i.institute_name}. All rights reserved.</div>
       </footer>
+      {waLink(i.institute_phone, 'Assalam o Alaikum, I would like to know about admissions.') && (
+        <a href={waLink(i.institute_phone, 'Assalam o Alaikum, I would like to know about admissions.')} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"
+          className="no-print fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl shadow-emerald-900/30 transition hover:scale-105"><MessageCircle size={26} /></a>
+      )}
     </div>
   );
 }

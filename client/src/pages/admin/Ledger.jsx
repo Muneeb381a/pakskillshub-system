@@ -2,6 +2,7 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { del, get, post, put, errMsg } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import { ExportButton } from '../../components/tools.jsx';
 import { Field, Loading, Modal, PageHeader, Spinner, Stat, Table, day, dt, money, todayStr, useLoad } from '../../components/ui.jsx';
 
 function Form({ kind, row, categories, onClose, onSaved }) {
@@ -43,7 +44,7 @@ export default function Ledger() {
   const remove = async (x) => { if (!confirm('Delete this record?')) return; try { await del(`/${kind}/${x.id}`); reload(); } catch (e) { toast.error(errMsg(e)); } };
   return (
     <>
-      <PageHeader title="Expenses & income" actions={<button className="btn-primary" onClick={() => setEdit({})}>+ Add {exp ? 'expense' : 'income'}</button>} />
+      <PageHeader title="Expenses & income" actions={<><ExportButton type={exp ? 'expenses' : 'income'} params={{ from, to }} /><button className="btn-primary" onClick={() => setEdit({})}>+ Add {exp ? 'expense' : 'income'}</button></>} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <button className={exp ? 'btn-primary !py-1.5' : 'btn-ghost !py-1.5'} onClick={() => setKind('expenses')}>Expenses</button>
         <button className={!exp ? 'btn-primary !py-1.5' : 'btn-ghost !py-1.5'} onClick={() => setKind('income')}>Other income</button>

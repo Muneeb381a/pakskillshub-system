@@ -5,6 +5,11 @@ A standalone system (own database, own login) for running the institute:
 - **Public website** — courses, online admission form, application tracking, certificate verification, inquiry form
 - **Admin panel** — applications (approve → student + login + fee plan in one step), inquiries/leads, courses & batches,
   students, fees & printable receipts, teachers & salaries, expenses & other income, attendance, certificates, settings
+- **Reports & exports** — profit & loss by date range (printable), revenue per course, defaulters with WhatsApp reminder links, referral/promo report, Excel (CSV) export of students, fees, payments, expenses, income, applications, inquiries
+- **Fees** — printable fee vouchers (student + office copy), receipts with the institute logo, daily cash closing
+- **Academics** — quizzes/exams with marks and grade suggestion, class materials shown in the student portal, weekly timetable with room/teacher clash detection, teacher attendance (absences auto-deducted in payroll), low-attendance alerts
+- **Admissions** — promo codes, referral tracking, waiting list, student reviews on the home page, ID cards, certificate QR codes
+- **Control** — activity (audit) log, receptionist role (applications/inquiries only, cannot approve), logo upload, installable PWA
 - **Teacher login** — marks attendance for their own batches only
 - **Student portal** — own courses, fees, receipts, attendance, certificates
 

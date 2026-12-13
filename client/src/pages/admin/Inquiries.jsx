@@ -2,6 +2,7 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { del, get, patch, post, errMsg } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import { ExportButton } from '../../components/tools.jsx';
 import { Badge, Field, Loading, Modal, PageHeader, Spinner, Table, dt, useLoad } from '../../components/ui.jsx';
 
 const STATUSES = ['new', 'contacted', 'interested', 'converted', 'lost'];
@@ -34,7 +35,7 @@ export default function Inquiries() {
   const remove = async (id) => { if (!confirm('Delete this inquiry?')) return; try { await del(`/inquiries/${id}`); reload(); } catch (e) { toast.error(errMsg(e)); } };
   return (
     <>
-      <PageHeader title="Inquiries" subtitle="People who asked a question on the website. Follow up and convert them to admissions." />
+      <PageHeader title="Inquiries" subtitle="People who asked a question on the website. Follow up and convert them to admissions." actions={<ExportButton type="inquiries" />} />
       <div className="mb-3 flex flex-wrap gap-2">
         {['', 'due', ...STATUSES].map((s) => <button key={s} onClick={() => setStatus(s)} className={status === s ? 'btn-primary !py-1.5' : 'btn-ghost !py-1.5'}>{s === '' ? 'All' : s === 'due' ? 'Follow-up due' : s}</button>)}
         <input className="input !w-56" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />

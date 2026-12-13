@@ -1,0 +1,10 @@
+{
+  "name": "Purelogics Digital Institute",
+  "short_name": "Purelogics",
+  "description": "Admissions, fees and student portal",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#059669",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

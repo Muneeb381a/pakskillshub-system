@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowRight, BadgeCheck, CalendarCheck, CheckCircle2, ChevronDown, ClipboardList, CreditCard, Hammer, Laptop, Rocket, UserCheck } from 'lucide-react';
+import { Star, ArrowRight, BadgeCheck, CalendarCheck, CheckCircle2, ChevronDown, ClipboardList, CreditCard, Hammer, Laptop, Rocket, UserCheck } from 'lucide-react';
 import { post, errMsg } from '../../api.js';
 import { ApiError, Field, Loading, Spinner } from '../../components/ui.jsx';
 import { CourseCard, SectionTitle, catStyle } from '../../components/public.jsx';
@@ -152,6 +152,22 @@ export default function Home() {
           <div className="mt-8 flex flex-wrap justify-center gap-3"><Link to="/apply" className="btn-primary !px-6 !py-3">Start your application</Link><Link to="/track" className="btn-ghost !px-6 !py-3"><CalendarCheck size={16} /> Track an application</Link></div>
         </div>
       </section>
+
+      {/* Student reviews */}
+      {info?.testimonials?.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 py-14">
+          <SectionTitle center eyebrow="Reviews" title="What our students say" />
+          <div className="grid gap-5 md:grid-cols-3">
+            {info.testimonials.slice(0, 6).map((t) => (
+              <figure key={t.id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="mb-2 flex gap-0.5 text-amber-400">{Array.from({ length: t.rating }).map((_, n) => <Star key={n} size={16} fill="currentColor" />)}</div>
+                <blockquote className="text-sm text-slate-700">“{t.text}”</blockquote>
+                <figcaption className="mt-3 text-sm font-semibold text-slate-900">{t.name}{t.course && <span className="block text-xs font-normal text-slate-500">{t.course}</span>}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* FAQ */}
       <section className="mx-auto max-w-3xl px-4 py-14">

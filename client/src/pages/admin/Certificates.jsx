@@ -2,6 +2,7 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { get, post, errMsg } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import { Logo, QR } from '../../components/tools.jsx';
 import { Badge, Field, Loading, Modal, PageHeader, Print, Spinner, Table, dt, todayStr, useLoad } from '../../components/ui.jsx';
 
 export function CertificatePrint({ id, onClose }) {
@@ -13,6 +14,7 @@ export function CertificatePrint({ id, onClose }) {
       {loading ? <Loading /> : !c ? <p>Not found.</p> : (
         <Print>
           <div className="mx-auto max-w-2xl border-[6px] border-double border-emerald-700 bg-white p-10 text-center">
+            <div className="mb-2 flex justify-center"><Logo className="h-16 w-auto" /></div>
             <div className="text-xs font-bold uppercase tracking-[0.3em] text-emerald-700">{c.institute.institute_name}</div>
             <div className="mt-4 text-3xl font-extrabold tracking-wide text-slate-900">Certificate of Completion</div>
             <div className="mt-6 text-sm text-slate-500">This is to certify that</div>
@@ -25,7 +27,7 @@ export function CertificatePrint({ id, onClose }) {
               <div>Issued: <b>{dt(c.issued_on)}</b><br />{c.institute.institute_city}</div>
               <div className="text-right">Certificate no.<br /><b className="text-sm">{c.cert_no}</b></div>
             </div>
-            <div className="mt-6 text-[10px] text-slate-400">Verify at {url}</div>
+            <div className="mt-6 flex items-center justify-center gap-3 text-left text-[10px] text-slate-400"><QR text={url} size={64} /><span>Scan to verify this certificate,<br />or visit {url}</span></div>
             <div className="mt-6 flex justify-between px-8 text-xs text-slate-500"><span className="border-t border-slate-400 px-6 pt-1">Instructor</span><span className="border-t border-slate-400 px-6 pt-1">Director</span></div>
           </div>
         </Print>

@@ -4,7 +4,32 @@ import toast from 'react-hot-toast';
 import { get, patch, post, errMsg } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { Badge, CredentialsModal, Field, Loading, Modal, PageHeader, Spinner, Table, dt, money, useLoad } from '../../components/ui.jsx';
-import { PayModal, PaymentReceiptModal } from './Fees.jsx';
+import { PayModal, PaymentReceiptModal, VoucherModal } from './Fees.jsx';
+import { Logo, QR, WhatsAppLink, useInfo } from '../../components/tools.jsx';
+import { Print } from '../../components/ui.jsx';
+
+function IdCard({ student, enrollments, onClose }) {
+  const info = useInfo();
+  const i = info?.institute || {};
+  const cur = enrollments.find((e) => e.status === 'active') || enrollments[0];
+  const year = new Date().getFullYear();
+  return (
+    <Modal title="Student ID card" onClose={onClose}>
+      <Print>
+        <div className="mx-auto flex w-[330px] flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white shadow">
+          <div className="flex items-center gap-2 bg-gradient-to-r from-emerald-700 to-sky-700 px-4 py-3 text-white"><Logo className="h-8 w-auto rounded bg-white/90 p-0.5" /><div className="text-sm font-extrabold leading-tight">{i.institute_name}<div className="text-[10px] font-normal opacity-80">STUDENT IDENTITY CARD</div></div></div>
+          <div className="flex gap-3 p-4">
+            <div className="flex h-24 w-20 shrink-0 items-center justify-center rounded border border-dashed border-slate-300 text-[10px] text-slate-400">Photo</div>
+            <div className="min-w-0 text-xs leading-5"><div className="truncate text-base font-extrabold text-slate-900">{student.full_name}</div>
+              <div>ID: <b>{student.student_no}</b></div>{student.father_name && <div className="truncate">S/D of {student.father_name}</div>}
+              {cur && <div className="truncate">{cur.course_name}</div>}{cur && <div className="truncate text-slate-500">{cur.batch_name}</div>}</div>
+          </div>
+          <div className="flex items-end justify-between border-t border-slate-200 px-4 py-3 text-[10px] text-slate-500"><div>Valid: {year}<br />{i.institute_phone}<br />{i.institute_city}</div><QR text={`${student.student_no}`} size={56} /></div>
+        </div>
+      </Print>
+    </Modal>
+  );
+}
 
 function EnrollModal({ studentId, onClose, onDone }) {
   const [b] = useLoad(() => get('/batches'));
@@ -35,6 +60,8 @@ export default function StudentDetail() {
   const [pay, setPay] = useState(null);
   const [rec, setRec] = useState(null);
   const [creds, setCreds] = useState(null);
+  const [idc, setIdc] = useState(false);
+  const [vch, setVch] = useState(null);
   if (loading) return <Loading />;
   if (!r?.data) return <p>Student not found.</p>;
   const { student: s, enrollments, invoices, payments, attendance, certificates } = r.data;
@@ -46,8 +73,10 @@ export default function StudentDetail() {
   const due = invoices.filter((i) => ['unpaid', 'partial'].includes(i.status)).reduce((t, i) => t + Number(i.amount) - Number(i.discount) - Number(i.paid), 0);
   return (
     <>
+      {idc && <IdCard student={s} enrollments={enrollments} onClose={() => setIdc(false)} />}
+      {vch && <VoucherModal id={vch} onClose={() => setVch(null)} />}
       <PageHeader title={s.full_name} subtitle={`${s.student_no} · ${s.phone || ''} ${s.email ? '· ' + s.email : ''}`}
-        actions={<><Link to="/app/students" className="btn-ghost">← Students</Link><button className="btn-ghost" onClick={() => setEnroll(true)}>Enrol in course</button>{user.role === 'admin' && <button className="btn-ghost" onClick={reset}>Reset password</button>}</>} />
+        actions={<><Link to="/app/students" className="btn-ghost">← Students</Link><button className="btn-ghost" onClick={() => setIdc(true)}>ID card</button><WhatsAppLink phone={s.phone} text={`Assalam o Alaikum ${s.full_name}, `} className="btn-ghost" /><button className="btn-ghost" onClick={() => setEnroll(true)}>Enrol in course</button>{user.role === 'admin' && <button className="btn-ghost" onClick={reset}>Reset password</button>}</>} />
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <div className="card p-4 text-sm"><div className="text-xs font-semibold uppercase text-slate-500">Profile</div>Father: {s.father_name || '—'}<br />CNIC: {s.cnic || '—'}<br />City: {s.city || '—'}<br />Joined: {dt(s.joined_on)} · <Badge>{s.status}</Badge></div>
         <div className="card p-4"><div className="text-xs font-semibold uppercase text-slate-500">Balance due</div><div className={`text-2xl font-bold ${due > 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(due)}</div></div>

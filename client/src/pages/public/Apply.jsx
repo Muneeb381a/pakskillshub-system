@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CheckCircle2 } from 'lucide-react';
-import { post, errMsg } from '../../api.js';
+import { get, post, errMsg } from '../../api.js';
 import { ApiError, Field, Loading, Spinner, money } from '../../components/ui.jsx';
 
 const METHODS = [['easypaisa', 'EasyPaisa'], ['jazzcash', 'JazzCash'], ['bank', 'Bank transfer'], ['pay_at_campus', 'Pay at campus']];
@@ -12,8 +12,9 @@ export default function Apply() {
   const [sp] = useSearchParams();
   const [f, setF] = useState({
     course_id: sp.get('course') || '', batch_id: '', full_name: '', father_name: '', gender: '', date_of_birth: '', cnic: '', phone: '', whatsapp: '', email: '',
-    city: '', address: '', education: '', occupation: '', how_heard: '', message: '', payment_method: 'easypaisa', payment_amount: '', payment_ref: '', website: '',
+    city: '', address: '', education: '', occupation: '', how_heard: '', message: '', payment_method: 'easypaisa', payment_amount: '', payment_ref: '', website: '', promo_code: '', referred_by: '',
   });
+  const [promo, setPromo] = useState(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   // Arriving from a course link (?course=ID): pre-fill the registration amount once courses are loaded.
@@ -23,6 +24,12 @@ export default function Apply() {
     if (c) setF((p) => ({ ...p, payment_amount: c.registration_fee }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info]);
+  const checkPromo = async () => {
+    const code = f.promo_code.trim();
+    if (!code) return setPromo(null);
+    try { const r = await get(`/public/promo/${encodeURIComponent(code)}`, { course_id: f.course_id || undefined }); setPromo({ ok: true, ...r.data }); }
+    catch { setPromo({ ok: false }); }
+  };
   if (!info) return failed ? <ApiError /> : <Loading />;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const course = info.courses.find((c) => String(c.id) === String(f.course_id));
@@ -81,6 +88,9 @@ export default function Apply() {
           <Field label="Education"><input className="input" placeholder="e.g. Intermediate" value={f.education} onChange={set('education')} /></Field>
           <Field label="Occupation"><input className="input" value={f.occupation} onChange={set('occupation')} /></Field>
           <Field label="How did you hear about us?"><input className="input" value={f.how_heard} onChange={set('how_heard')} /></Field>
+          <Field label="Referred by (name of student / friend)"><input className="input" value={f.referred_by} onChange={set('referred_by')} /></Field>
+          <Field label="Promo code (if you have one)" hint={promo ? (promo.ok ? `Code applied${promo.saving ? ` — you save ${money(promo.saving)}` : ''}` : 'This code is not valid.') : ''}>
+            <input className="input uppercase" value={f.promo_code} onChange={(e) => { setPromo(null); setF({ ...f, promo_code: e.target.value.toUpperCase() }); }} onBlur={checkPromo} /></Field>
         </div>
         <Field label="Address"><input className="input" value={f.address} onChange={set('address')} /></Field>
         <Field label="Anything else we should know?"><textarea className="input" rows={2} value={f.message} onChange={set('message')} /></Field>

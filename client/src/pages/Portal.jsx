@@ -42,6 +42,14 @@ export default function Portal() {
               <Table head={['Receipt', 'Date', 'Amount', '']} empty={d.payments.filter((p) => !p.is_void).length ? null : 'No payments yet.'}>
                 {d.payments.filter((p) => !p.is_void).map((p) => <tr key={p.id}><td className="td">{p.receipt_no}</td><td className="td">{dt(p.paid_on)}</td><td className="td">{money(p.amount)}</td><td className="td text-right"><button className="btn-ghost !py-1" onClick={() => setRec(p.id)}>View</button></td></tr>)}
               </Table></section>
+            {d.materials?.length > 0 && <section><h2 className="mb-2 font-bold">Class materials</h2>
+              <Table head={['Title', 'Type', 'Batch', 'Shared', '']}>
+                {d.materials.map((m) => <tr key={m.id}><td className="td font-medium">{m.title}{m.note && <div className="text-xs font-normal text-slate-500">{m.note}</div>}</td><td className="td capitalize">{m.kind}</td><td className="td">{m.batch_name}</td><td className="td">{dt(m.created_at)}</td><td className="td text-right">{m.url && <a className="btn-ghost !py-1" href={m.url} target="_blank" rel="noreferrer">Open</a>}</td></tr>)}
+              </Table></section>}
+            {d.results?.length > 0 && <section><h2 className="mb-2 font-bold">My results</h2>
+              <Table head={['Assessment', 'Type', 'Date', 'Marks', '%']}>
+                {d.results.map((x) => <tr key={x.id}><td className="td font-medium">{x.title}<div className="text-xs font-normal text-slate-400">{x.batch_name}</div></td><td className="td capitalize">{x.kind}</td><td className="td">{dt(x.held_on)}</td><td className="td">{x.marks} / {x.total}</td><td className="td font-semibold">{Math.round((x.marks / x.total) * 100)}%</td></tr>)}
+              </Table></section>}
             {d.attendance.length > 0 && <section><h2 className="mb-2 font-bold">Attendance</h2>
               <Table head={['Batch', 'Present', 'Late', 'Absent', 'Leave', '%']}>
                 {d.attendance.map((a) => <tr key={a.batch_id}><td className="td font-medium">{a.batch_name}</td><td className="td">{a.present}</td><td className="td">{a.late}</td><td className="td">{a.absent}</td><td className="td">{a.leave}</td><td className="td">{a.total ? Math.round(((a.present + a.late) / a.total) * 100) : 0}%</td></tr>)}

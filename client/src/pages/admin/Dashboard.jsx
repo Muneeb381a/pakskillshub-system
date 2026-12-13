@@ -4,6 +4,7 @@ import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContaine
 import { ArrowRight, Banknote, CalendarCheck, Copy, FileText, GraduationCap, HandCoins, Receipt, TrendingDown, TrendingUp, Users, Wallet, MessageCircle, CheckCircle2 } from 'lucide-react';
 import { get } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import { WhatsAppLink } from '../../components/tools.jsx';
 import { Badge, Loading, Stat, dt, money, useLoad } from '../../components/ui.jsx';
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
@@ -141,6 +142,20 @@ export default function Dashboard() {
           )}
         </section>
       </div>
+
+      {d.low_attendance?.length > 0 && (
+        <section className="card p-5">
+          <div className="mb-3 flex items-center justify-between"><h3 className="font-extrabold text-slate-900">Low attendance alert <span className="text-xs font-semibold text-slate-400">(below 75%)</span></h3></div>
+          <ul className="divide-y divide-slate-100">{d.low_attendance.map((s) => (
+            <li key={`${s.id}-${s.batch_name}`} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+              <Link to={`/app/students/${s.id}`} className="font-semibold text-slate-900 hover:underline">{s.full_name}</Link>
+              <span className="text-xs text-slate-400">{s.batch_name}</span>
+              <span className="ml-auto rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">{s.pct}% of {s.sessions} classes</span>
+              <WhatsAppLink phone={s.phone} text={`Assalam o Alaikum ${s.full_name}, we noticed your attendance in ${s.batch_name} is ${s.pct}%. Please try to attend regularly.`} label="Message" />
+            </li>
+          ))}</ul>
+        </section>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         {[[Users, 'Active students', d.students, '/app/students'], [MessageCircle, 'Follow-ups due', d.inquiries.follow_ups_due, '/app/inquiries'], [CheckCircle2, 'Approved admissions', d.applications.approved, '/app/applications']].map(([Icon, l, n, to]) => (

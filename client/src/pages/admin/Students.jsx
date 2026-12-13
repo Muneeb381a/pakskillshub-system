@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { get } from '../../api.js';
+import { ExportButton } from '../../components/tools.jsx';
 import { Badge, Loading, PageHeader, Table, dt, money, useLoad } from '../../components/ui.jsx';
 
 export default function Students() {
@@ -13,6 +14,7 @@ export default function Students() {
       <div className="mb-3 flex flex-wrap gap-2">
         <input className="input !w-64" placeholder="Search name, phone, student no, CNIC" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select className="input !w-40" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="graduated">Graduated</option></select>
+        <ExportButton type="students" />
       </div>
       {loading ? <Loading /> : (
         <Table head={['No.', 'Name', 'Phone', 'Courses', 'Joined', 'Balance due', 'Status']} empty={r?.data?.length ? null : 'No students found.'}>

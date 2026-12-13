@@ -26,9 +26,16 @@ import Ledger from './pages/admin/Ledger.jsx';
 import Attendance from './pages/admin/Attendance.jsx';
 import Certificates from './pages/admin/Certificates.jsx';
 import Settings from './pages/admin/Settings.jsx';
+import Reports from './pages/admin/Reports.jsx';
+import Results from './pages/admin/Results.jsx';
+import Timetable from './pages/admin/Timetable.jsx';
+import StaffAttendance from './pages/admin/StaffAttendance.jsx';
+import Promos from './pages/admin/Promos.jsx';
+import CashClosing from './pages/admin/CashClosing.jsx';
+import Audit from './pages/admin/Audit.jsx';
 import Portal from './pages/Portal.jsx';
 
-export const homeFor = (u) => (u.role === 'student' ? '/portal' : u.role === 'teacher' ? '/app/attendance' : '/app');
+export const homeFor = (u) => (u.role === 'student' ? '/portal' : u.role === 'teacher' ? '/app/attendance' : u.role === 'receptionist' ? '/app/applications' : '/app');
 
 function Guard({ roles, children }) {
   const { user, ready } = useAuth();
@@ -42,6 +49,7 @@ function Guard({ roles, children }) {
 export default function App() {
   const staff = ['admin', 'accountant'];
   const S = (el) => <Guard roles={staff}>{el}</Guard>;
+  const D = (el) => <Guard roles={[...staff, 'receptionist']}>{el}</Guard>;
   return (
     <Routes>
       <Route element={<PublicLayout />}>
@@ -57,20 +65,27 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/change-password" element={<ChangePassword />} />
       <Route path="/portal" element={<Guard roles={['student']}><Portal /></Guard>} />
-      <Route path="/app" element={<Guard roles={['admin', 'accountant', 'teacher']}><AdminLayout /></Guard>}>
+      <Route path="/app" element={<Guard roles={['admin', 'accountant', 'receptionist', 'teacher']}><AdminLayout /></Guard>}>
         <Route index element={S(<Dashboard />)} />
-        <Route path="applications" element={S(<Applications />)} />
-        <Route path="inquiries" element={S(<Inquiries />)} />
-        <Route path="courses" element={S(<Courses />)} />
-        <Route path="courses/:id" element={S(<CourseDetailAdmin />)} />
-        <Route path="students" element={S(<Students />)} />
-        <Route path="students/:id" element={S(<StudentDetail />)} />
+        <Route path="applications" element={D(<Applications />)} />
+        <Route path="inquiries" element={D(<Inquiries />)} />
+        <Route path="courses" element={D(<Courses />)} />
+        <Route path="courses/:id" element={D(<CourseDetailAdmin />)} />
+        <Route path="students" element={D(<Students />)} />
+        <Route path="students/:id" element={D(<StudentDetail />)} />
         <Route path="fees" element={S(<Fees />)} />
         <Route path="teachers" element={S(<Teachers />)} />
         <Route path="payroll" element={S(<Payroll />)} />
         <Route path="ledger" element={S(<Ledger />)} />
         <Route path="attendance" element={<Attendance />} />
         <Route path="certificates" element={S(<Certificates />)} />
+        <Route path="results" element={<Guard roles={[...staff, 'teacher']}><Results /></Guard>} />
+        <Route path="timetable" element={<Guard roles={[...staff, 'receptionist', 'teacher']}><Timetable /></Guard>} />
+        <Route path="reports" element={S(<Reports />)} />
+        <Route path="promos" element={S(<Promos />)} />
+        <Route path="closing" element={S(<CashClosing />)} />
+        <Route path="staff-attendance" element={S(<StaffAttendance />)} />
+        <Route path="audit" element={<Guard roles={['admin']}><Audit /></Guard>} />
         <Route path="settings" element={<Guard roles={['admin']}><Settings /></Guard>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

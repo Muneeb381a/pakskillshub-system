@@ -3,13 +3,17 @@ import toast from 'react-hot-toast';
 import { get, post, errMsg } from '../../api.js';
 import { Badge, CredentialsModal, Field, Loading, Modal, PageHeader, Spinner, Table, dt, money, useLoad } from '../../components/ui.jsx';
 import { PaymentReceiptModal } from './Fees.jsx';
+import { ExportButton } from '../../components/tools.jsx';
+import { useAuth } from '../../auth.jsx';
 
 function ReviewModal({ app, onClose, onDone }) {
+  const { user } = useAuth();
+  const canApprove = user.role !== 'receptionist';
   const [batches] = useLoad(() => get('/batches', { course_id: app.course_id }));
   const list = (batches?.data || []).filter((b) => b.status === 'active');
   const [f, setF] = useState({ batch_id: app.batch_id || '', discount: 0, confirm_payment: !!(app.payment_amount > 0 && app.payment_method !== 'pay_at_campus'), payment_amount: app.payment_amount || '', note: '', override_capacity: false });
   const [reject, setReject] = useState('');
-  const [mode, setMode] = useState('approve');
+  const [mode, setMode] = useState(canApprove ? 'approve' : 'reject');
   const [busy, setBusy] = useState(false);
   const [needOverride, setNeedOverride] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
@@ -23,6 +27,11 @@ function ReviewModal({ app, onClose, onDone }) {
       if (e.response?.data?.code === 'BATCH_FULL') setNeedOverride(true);
       toast.error(errMsg(e));
     } finally { setBusy(false); }
+  };
+  const doWait = async () => {
+    setBusy(true);
+    try { await post(`/applications/${app.id}/waitlist`, { note: reject }); toast.success('Moved to waiting list'); onDone(null); }
+    catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
   };
   const doReject = async () => {
     setBusy(true);
@@ -38,11 +47,13 @@ function ReviewModal({ app, onClose, onDone }) {
         <div>City: <b>{app.city || '—'}</b></div><div>Education: <b>{app.education || '—'}</b></div>
         <div>Course fee: <b>{money(app.fee)}</b> (reg. {money(app.registration_fee)}, {app.installments} instalments)</div>
         <div>Payment: <b>{app.payment_method?.replace(/_/g, ' ') || 'none'}</b>{app.payment_amount ? ` · ${money(app.payment_amount)}` : ''}{app.payment_ref ? ` · ref ${app.payment_ref}` : ''}</div>
+        {app.promo_code && <div className="sm:col-span-2">Promo code: <b>{app.promo_code}</b>{app.promo_discount > 0 ? ` — saves ${money(app.promo_discount)} (applied automatically on approval)` : ' — not valid / expired'}</div>}
+        {app.referred_by && <div>Referred by: <b>{app.referred_by}</b></div>}
         {app.message && <div className="sm:col-span-2">Message: {app.message}</div>}
       </div>
       <div className="mb-3 flex gap-2">
-        <button className={mode === 'approve' ? 'btn-primary' : 'btn-ghost'} onClick={() => setMode('approve')}>Approve &amp; enrol</button>
-        <button className={mode === 'reject' ? 'btn-danger' : 'btn-ghost'} onClick={() => setMode('reject')}>Reject</button>
+        {canApprove && <button className={mode === 'approve' ? 'btn-primary' : 'btn-ghost'} onClick={() => setMode('approve')}>Approve &amp; enrol</button>}
+        <button className={mode === 'reject' ? 'btn-danger' : 'btn-ghost'} onClick={() => setMode('reject')}>Reject / waiting list</button>
       </div>
       {mode === 'approve' ? (
         <div className="space-y-3">
@@ -62,7 +73,7 @@ function ReviewModal({ app, onClose, onDone }) {
       ) : (
         <div className="space-y-3">
           <Field label="Reason (shown to the applicant)"><textarea className="input" rows={3} value={reject} onChange={(e) => setReject(e.target.value)} /></Field>
-          <div className="flex justify-end"><button className="btn-danger" disabled={busy || !reject.trim()} onClick={doReject}>{busy && <Spinner />} Reject application</button></div>
+          <div className="flex justify-end gap-2">{app.status === 'pending' && <button className="btn-ghost" disabled={busy} onClick={doWait}>Put on waiting list</button>}<button className="btn-danger" disabled={busy || !reject.trim()} onClick={doReject}>{busy && <Spinner />} Reject application</button></div>
         </div>
       )}
     </Modal>
@@ -81,8 +92,9 @@ export default function Applications() {
     <>
       <PageHeader title="Admission applications" subtitle="Review online applications, approve to create the student and fee plan." />
       <div className="mb-3 flex flex-wrap gap-2">
-        {['pending', 'approved', 'rejected', ''].map((s) => <button key={s} onClick={() => setStatus(s)} className={status === s ? 'btn-primary !py-1.5' : 'btn-ghost !py-1.5'}>{s || 'All'}</button>)}
+        {['pending', 'waitlist', 'approved', 'rejected', ''].map((s) => <button key={s} onClick={() => setStatus(s)} className={status === s ? 'btn-primary !py-1.5' : 'btn-ghost !py-1.5'}>{s === 'waitlist' ? 'waiting list' : s || 'All'}</button>)}
         <input className="input !w-56" placeholder="Search name, phone, code" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <ExportButton type="applications" />
       </div>
       {loading ? <Loading /> : (
         <Table head={['Applicant', 'Course', 'Phone', 'Payment', 'Applied', 'Status', '']} empty={r?.data?.length ? null : 'No applications.'}>
@@ -92,7 +104,7 @@ export default function Applications() {
               <td className="td">{a.course_name}</td><td className="td">{a.phone}</td>
               <td className="td">{a.payment_amount ? `${money(a.payment_amount)} · ${a.payment_method?.replace(/_/g, ' ')}` : a.payment_method === 'pay_at_campus' ? 'At campus' : '—'}</td>
               <td className="td">{dt(a.created_at)}</td><td className="td"><Badge>{a.status}</Badge></td>
-              <td className="td text-right">{a.status === 'pending' ? <button className="btn-primary !py-1" onClick={() => setSel(a)}>Review</button> : a.student_id ? <a className="text-sm text-brand-700 underline" href={`/app/students/${a.student_id}`}>Student</a> : null}</td>
+              <td className="td text-right">{['pending', 'waitlist'].includes(a.status) ? <button className="btn-primary !py-1" onClick={() => setSel(a)}>Review</button> : a.student_id ? <a className="text-sm text-brand-700 underline" href={`/app/students/${a.student_id}`}>Student</a> : null}</td>
             </tr>
           ))}
         </Table>

@@ -1,26 +1,34 @@
-import { BookOpen, Award, Banknote, CalendarCheck, FileText, GraduationCap, LayoutDashboard, MessageCircle, Receipt, Settings, UserSquare2, Users, Wallet } from 'lucide-react';
+import { BarChart3, BookOpen, Award, Banknote, CalendarCheck, CalendarDays, ClipboardList, FileText, GraduationCap, History, LayoutDashboard, MessageCircle, Receipt, Settings, Tag, UserCheck, UserSquare2, Users, Vault, Wallet } from 'lucide-react';
 
+const A = 'admin', C = 'accountant', R = 'receptionist', T = 'teacher';
 /** Sidebar structure: [section, [[path, label, Icon, roles, end?], …]] */
 export const NAV_GROUPS = [
-  ['Overview', [['/app', 'Dashboard', LayoutDashboard, ['admin', 'accountant'], true]]],
+  ['Overview', [['/app', 'Dashboard', LayoutDashboard, [A, C], true]]],
   ['Admissions', [
-    ['/app/applications', 'Applications', FileText, ['admin', 'accountant']],
-    ['/app/inquiries', 'Inquiries', MessageCircle, ['admin', 'accountant']],
+    ['/app/applications', 'Applications', FileText, [A, C, R]],
+    ['/app/inquiries', 'Inquiries', MessageCircle, [A, C, R]],
+    ['/app/promos', 'Promo codes', Tag, [A, C]],
   ]],
   ['Academics', [
-    ['/app/courses', 'Courses & Batches', BookOpen, ['admin', 'accountant']],
-    ['/app/students', 'Students', Users, ['admin', 'accountant']],
-    ['/app/attendance', 'Attendance', CalendarCheck, ['admin', 'teacher']],
-    ['/app/certificates', 'Certificates', Award, ['admin', 'accountant']],
+    ['/app/courses', 'Courses & Batches', BookOpen, [A, C, R]],
+    ['/app/students', 'Students', Users, [A, C, R]],
+    ['/app/timetable', 'Timetable', CalendarDays, [A, C, R, T]],
+    ['/app/attendance', 'Attendance', CalendarCheck, [A, T]],
+    ['/app/results', 'Results & materials', ClipboardList, [A, C, T]],
+    ['/app/certificates', 'Certificates', Award, [A, C]],
   ]],
   ['Finance', [
-    ['/app/fees', 'Fees & Receipts', Wallet, ['admin', 'accountant']],
-    ['/app/ledger', 'Expenses & Income', Receipt, ['admin', 'accountant']],
-    ['/app/payroll', 'Salaries', Banknote, ['admin', 'accountant']],
+    ['/app/fees', 'Fees & Receipts', Wallet, [A, C]],
+    ['/app/ledger', 'Expenses & Income', Receipt, [A, C]],
+    ['/app/payroll', 'Salaries', Banknote, [A, C]],
+    ['/app/closing', 'Cash closing', Vault, [A, C]],
+    ['/app/reports', 'Reports', BarChart3, [A, C]],
   ]],
   ['People & System', [
-    ['/app/teachers', 'Teachers', UserSquare2, ['admin', 'accountant']],
-    ['/app/settings', 'Settings', Settings, ['admin']],
+    ['/app/teachers', 'Teachers', UserSquare2, [A, C]],
+    ['/app/staff-attendance', 'Teacher attendance', UserCheck, [A, C]],
+    ['/app/audit', 'Activity log', History, [A]],
+    ['/app/settings', 'Settings', Settings, [A]],
   ]],
 ];
 export const ALL_NAV = NAV_GROUPS.flatMap(([, items]) => items);

@@ -12,13 +12,13 @@ export default function AdminLayout() {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('pldi_sb') === '1');
   const [badges, setBadges] = useState({});
-  const isStaff = user.role === 'admin' || user.role === 'accountant';
+  const isStaff = user.role !== 'teacher';
   const refreshKey = pathname === '/app/applications' || pathname === '/app/inquiries';
 
   // Live counters for the sidebar (pending applications, new inquiries).
   useEffect(() => {
     if (!isStaff) return undefined;
-    const load = () => get('/dashboard').then((r) => setBadges({ '/app/applications': r.data.applications.pending, '/app/inquiries': r.data.inquiries.new_inquiries })).catch(() => {});
+    const load = () => get('/counts').then((r) => setBadges({ '/app/applications': r.data.applications, '/app/inquiries': r.data.inquiries })).catch(() => {});
     load();
     const t = setInterval(load, 90000);
     return () => clearInterval(t);

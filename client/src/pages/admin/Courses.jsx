@@ -4,6 +4,7 @@ import { BookOpen, Clock, Layers, Pencil, Search, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { del, get, post, put, errMsg } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import { DAYS } from '../../components/tools.jsx';
 import { catStyle, feeText } from '../../components/public.jsx';
 import { Badge, Field, Loading, Modal, PageHeader, Spinner, Table, day, dt, money, useLoad } from '../../components/ui.jsx';
 
@@ -37,13 +38,17 @@ export function CourseForm({ course, onClose, onSaved }) {
 
 export function BatchForm({ batch, courses, teachers, onClose, onSaved }) {
   const [f, setF] = useState({ course_id: '', label: '', schedule: '', mode: 'onsite', capacity: 25, room: '', admissions_open: true, status: 'active', ...batch,
-    start_date: day(batch?.start_date), end_date: day(batch?.end_date), teacher_id: batch?.teacher_id || '' });
+    start_date: day(batch?.start_date), end_date: day(batch?.end_date), teacher_id: batch?.teacher_id || '',
+    class_days: batch?.class_days || '', start_time: (batch?.start_time || '').slice(0, 5), end_time: (batch?.end_time || '').slice(0, 5), force: false });
   const [busy, setBusy] = useState(false);
+  const [clash, setClash] = useState('');
+  const days = f.class_days ? f.class_days.split(',').filter(Boolean) : [];
+  const toggleDay = (d) => setF({ ...f, class_days: DAYS.filter((x) => (x === d ? !days.includes(d) : days.includes(x))).join(',') });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const save = async () => {
     setBusy(true);
     try { await (batch?.id ? put(`/batches/${batch.id}`, f) : post('/batches', f)); toast.success('Saved'); onSaved(); }
-    catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+    catch (e) { if (e.response?.data?.code === 'CLASH') setClash(e.response.data.message); toast.error(errMsg(e)); } finally { setBusy(false); }
   };
   return (
     <Modal title={batch?.id ? 'Edit batch' : 'New batch'} onClose={onClose} footer={<button className="btn-primary" disabled={busy} onClick={save}>{busy && <Spinner />} Save</button>}>
@@ -58,6 +63,12 @@ export function BatchForm({ batch, courses, teachers, onClose, onSaved }) {
         <Field label="Room"><input className="input" value={f.room || ''} onChange={set('room')} /></Field>
         <Field label="Teacher"><select className="input" value={f.teacher_id} onChange={set('teacher_id')}><option value="">—</option>{teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}</select></Field>
         <Field label="Status"><select className="input" value={f.status} onChange={set('status')}><option value="active">Active</option><option value="completed">Completed</option><option value="inactive">Inactive</option></select></Field>
+      </div>
+      <div className="mt-3 rounded-lg border border-slate-200 p-3">
+        <div className="mb-2 text-xs font-semibold text-slate-600">Timetable (used for the weekly schedule and clash check)</div>
+        <div className="mb-2 flex flex-wrap gap-1.5">{DAYS.map((d) => <button type="button" key={d} onClick={() => toggleDay(d)} className={`h-8 min-w-11 rounded-lg px-2 text-xs font-bold ${days.includes(d) ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'}`}>{d}</button>)}</div>
+        <div className="grid grid-cols-2 gap-3"><Field label="Starts"><input className="input" type="time" value={f.start_time} onChange={set('start_time')} /></Field><Field label="Ends"><input className="input" type="time" value={f.end_time} onChange={set('end_time')} /></Field></div>
+        {clash && <label className="mt-2 flex items-start gap-2 rounded bg-amber-50 p-2 text-sm text-amber-800"><input className="mt-1" type="checkbox" checked={f.force} onChange={set('force')} /><span>{clash}<br /><b>Save anyway</b></span></label>}
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={!!f.admissions_open} onChange={set('admissions_open')} /> Admissions open (applicants can pick this batch)</label>
     </Modal>
