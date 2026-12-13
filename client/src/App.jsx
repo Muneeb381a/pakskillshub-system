@@ -3,6 +3,9 @@ import { useAuth } from './auth.jsx';
 import { Loading } from './components/ui.jsx';
 import PublicLayout from './pages/public/PublicLayout.jsx';
 import Home from './pages/public/Home.jsx';
+import Courses_ from './pages/public/Courses.jsx';
+import CourseDetail from './pages/public/CourseDetail.jsx';
+import About from './pages/public/About.jsx';
 import Apply from './pages/public/Apply.jsx';
 import Track from './pages/public/Track.jsx';
 import Verify from './pages/public/Verify.jsx';
@@ -42,6 +45,9 @@ export default function App() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/courses" element={<Courses_ />} />
+        <Route path="/courses/:id" element={<CourseDetail />} />
+        <Route path="/about" element={<About />} />
         <Route path="/apply" element={<Apply />} />
         <Route path="/track" element={<Track />} />
         <Route path="/verify" element={<Verify />} />

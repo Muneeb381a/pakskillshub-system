@@ -62,7 +62,8 @@ export default function Apply() {
           <Field label="Course *"><select className="input" required value={f.course_id} onChange={pickCourse}><option value="">Select a course</option>{info.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
           <Field label="Batch"><select className="input" value={f.batch_id} onChange={set('batch_id')} disabled={!batches.length}><option value="">{batches.length ? 'Any upcoming batch' : 'No open batch yet'}</option>{batches.map((b) => <option key={b.id} value={b.id}>{b.name}{b.schedule ? ` — ${b.schedule}` : ''} ({b.seats_left} seats)</option>)}</select></Field>
         </div>
-        {course && <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">Fee <b>{money(course.fee)}</b> · Registration <b>{money(course.registration_fee)}</b> · {course.installments > 1 ? `Balance in ${course.installments - 1} monthly instalments` : 'Single payment'}</p>}
+        {course && Number(course.fee) <= 0 && <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">Fee details will be shared by our team when they contact you.</p>}
+        {course && Number(course.fee) > 0 && <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">Fee <b>{money(course.fee)}</b> · Registration <b>{money(course.registration_fee)}</b> · {course.installments > 1 ? `Balance in ${course.installments - 1} monthly instalments` : 'Single payment'}</p>}
       </section>
 
       <section className="card space-y-3 p-5">
