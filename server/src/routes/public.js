@@ -6,6 +6,8 @@ const multer = require('multer');
 const { query } = require('../db');
 const { AppError, wrap, clean, int, digits, validPhone, validEmail, isDate } = require('../util');
 
+const notify = require('../services/notify');
+
 const router = express.Router();
 
 const readLimiter  = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false, message: { success: false, message: 'Too many requests. Please slow down.' } });
@@ -73,6 +75,8 @@ router.post('/inquiries', writeLimiter, wrap(async (req, res) => {
   }
   await query(`INSERT INTO inquiries (full_name, phone, email, city, course_id, message, source) VALUES ($1,$2,$3,$4,$5,$6,'website')`,
     [full_name, phone, email, clean(b.city, 100), course_id, clean(b.message, 1000)]);
+  const { rows: [course] } = await query(`SELECT name FROM courses WHERE id = $1`, [course_id]);
+  notify.alert('inquiry', { name: full_name, phone, course: course?.name, message: clean(b.message, 1000) });
   res.status(201).json({ success: true, message: 'Thank you! Our team will contact you shortly.' });
 }));
 
@@ -150,6 +154,7 @@ async function submitApplication(b) {
 router.post('/applications', writeLimiter, wrap(async (req, res) => {
   if (req.body?.website) return res.status(201).json({ success: true, data: { tracking_code: 'PENDING' } });
   const d = await submitApplication(req.body || {});
+  notify.alert('application', { name: clean(req.body.full_name, 150), phone: digits(req.body.phone), course: d.course, code: d.tracking_code });
   res.status(201).json({ success: true, data: { tracking_code: d.tracking_code, course: d.course, created_at: d.created_at } });
 }));
 

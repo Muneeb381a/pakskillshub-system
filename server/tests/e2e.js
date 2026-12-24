@@ -318,6 +318,8 @@ const ok = (c, m) => { assert.ok(c, m); pass++; };
     for (let i = 0; i < 8; i++) await call('POST', '/auth/login', { username: 'nobody', password: 'x' });
     ok((await call('POST', '/auth/login', { username: 'nobody', password: 'x' })).s === 429, 'account locks after repeated wrong passwords');
 
+    ok((await call('POST', '/settings/test-email', {}, T)).s === 400, 'test email says it is not set up');
+
     // settings
     x = await call('PUT', '/settings', { institute_phone: '0300 1111111' }, T);
     ok(x.s === 200 && x.data.institute_phone === '0300 1111111', 'settings');

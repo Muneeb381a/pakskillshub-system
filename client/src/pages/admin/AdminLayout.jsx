@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 import { Outlet, useLocation } from 'react-router-dom';
-import { CalendarDays, Menu, X } from 'lucide-react';
+import { Bell, CalendarDays, Menu, X } from 'lucide-react';
 import { useAuth } from '../../auth.jsx';
 import { get } from '../../api.js';
 import { navFor } from '../../nav.js';
+import { announce } from '../../alerts.js';
 import Sidebar from '../../components/Sidebar.jsx';
 
 export default function AdminLayout() {
@@ -15,12 +17,25 @@ export default function AdminLayout() {
   const isStaff = user.role !== 'teacher';
   const refreshKey = pathname === '/app/applications' || pathname === '/app/inquiries';
 
+  const seen = useRef(null);
+  const [perm, setPerm] = useState(() => (typeof Notification === 'undefined' ? 'unsupported' : Notification.permission));
+  const askAlerts = () => Notification.requestPermission().then((p) => { setPerm(p); if (p === 'granted') toast.success('Alerts are on. Keep the portal open in a tab.'); });
+
   // Live counters for the sidebar (pending applications, new inquiries).
   useEffect(() => {
     if (!isStaff) return undefined;
-    const load = () => get('/counts').then((r) => setBadges({ '/app/applications': r.data.applications, '/app/inquiries': r.data.inquiries })).catch(() => {});
+    const load = () => get('/counts').then((r) => {
+      const now = r.data;
+      setBadges({ '/app/applications': now.applications, '/app/inquiries': now.inquiries });
+      const was = seen.current;
+      seen.current = now;
+      if (was && now.applications > was.applications) announce('New admission application', '/app/applications');
+      if (was && now.inquiries > was.inquiries) announce('New inquiry', '/app/inquiries');
+      const waiting = now.applications + now.inquiries;
+      document.title = `${waiting ? `(${waiting}) ` : ''}Pak Skills Hub portal`;
+    }).catch(() => {});
     load();
-    const t = setInterval(load, 90000);
+    const t = setInterval(load, 45000);
     return () => clearInterval(t);
   }, [isStaff, refreshKey]);
 
@@ -48,6 +63,7 @@ export default function AdminLayout() {
             <div className="flex items-center gap-1.5 text-xs text-slate-500"><Icon size={13} /> Pak Skills Hub <span className="text-slate-300">/</span></div>
             <div className="truncate text-[15px] font-bold leading-tight text-slate-900">{title}</div>
           </div>
+          {isStaff && perm === 'default' && <button className="btn-ghost !py-1.5" onClick={askAlerts}><Bell size={15} /> <span className="hidden sm:inline">Turn on alerts</span></button>}
           <div className="hidden items-center gap-2 rounded-lg border border-slate-200/80 bg-white/60 px-3 py-1.5 text-xs font-medium text-slate-600 sm:flex">
             <CalendarDays size={14} className="text-emerald-600" />
             {new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}

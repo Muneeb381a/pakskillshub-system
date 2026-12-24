@@ -7,6 +7,8 @@ const { AppError, wrap, clean, int } = require('../util');
 const { genPassword } = require('../services/people');
 const { audit } = require('../audit');
 
+const notify = require('../services/notify');
+
 const router = express.Router();
 const admin = auth('admin');
 const KEYS = ['institute_name', 'institute_tagline', 'institute_phone', 'institute_email', 'institute_city', 'payment_note', 'payment_accounts', 'student_prefix', 'whatsapp_number'];
@@ -33,6 +35,14 @@ router.put('/settings', admin, wrap(async (req, res) => {
   }
   const { rows } = await query(`SELECT key, value FROM settings WHERE key <> 'institute_logo'`);
   res.json({ success: true, data: Object.fromEntries(rows.map((r) => [r.key, r.value])) });
+}));
+
+// Lets the admin check the email settings without waiting for a real inquiry.
+router.post('/settings/test-email', admin, wrap(async (_req, res) => {
+  if (!notify.isConfigured()) throw new AppError('Email is not set up yet. Add SMTP_USER and SMTP_PASS in the hosting settings, then restart the app.');
+  try { await notify.send('Test: email alerts are working', ['New inquiries and applications will arrive like this.']); }
+  catch (e) { throw new AppError(`The email could not be sent: ${e.message}`, 502); }
+  res.json({ success: true });
 }));
 
 router.get('/users', admin, wrap(async (_req, res) => {

@@ -95,6 +95,7 @@ export default function Settings() {
         <Field label="Payment instructions shown on the admission form"><textarea className="input" rows={2} value={form.payment_note || ''} onChange={set('payment_note')} /></Field>
         <Field label="Payment accounts (bank / EasyPaisa / JazzCash numbers)"><textarea className="input" rows={4} value={form.payment_accounts || ''} onChange={set('payment_accounts')} placeholder={'EasyPaisa: 03xx xxxxxxx (Account title)\nBank: Meezan — IBAN PK00…'} /></Field>
         <button className="btn-primary" disabled={busy} onClick={save}>{busy && <Spinner />} Save settings</button>
+        <button className="btn-ghost ml-2" onClick={async () => { try { await post('/settings/test-email'); toast.success('Test email sent. Check your inbox.'); } catch (e) { toast.error(errMsg(e)); } }}>Send test email alert</button>
       </div>
       <PageHeader title="Staff accounts" subtitle="Admins have full access; accountants handle fees; receptionists handle applications and inquiries only." actions={<button className="btn-primary" onClick={() => setNu({ username: '', name: '', role: 'accountant' })}>+ New staff account</button>} />
       {lu ? <Loading /> : (
