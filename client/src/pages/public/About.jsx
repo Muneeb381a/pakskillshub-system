@@ -10,7 +10,7 @@ export default function About() {
   const cats = [...new Set(info.courses.map((c) => c.category).filter(Boolean))];
   return (
     <>
-      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-sky-900 py-20 text-center text-white">
+      <section className="relative overflow-hidden bg-[var(--night)] py-20 text-center text-white">
         <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-sky-400/20 blur-3xl" />
         <div className="relative mx-auto max-w-3xl px-4">
           <div className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">About us</div>

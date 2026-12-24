@@ -66,3 +66,14 @@ body { @apply bg-slate-50 text-slate-800 antialiased; }
 .sb-menu { display: flex; width: 100%; align-items: center; gap: .6rem; padding: .55rem .7rem; border-radius: .5rem; font-size: .85rem; color: #cbd5e1; text-align: left; transition: background .15s; }
 .sb-menu:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 .sb-scroll { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .12) transparent; }
+
+/* ───────────── Public website (scoped: admin and portal screens are not affected) ───────────── */
+.pub {
+  --color-brand-50: #eaf4ee; --color-brand-100: #d3e8db; --color-brand-500: #2fb06a; --color-brand-600: #0b5d2e; --color-brand-700: #08481f; --color-brand-900: #063a1c;
+  --deep: #063a1c; --night: #04230f; --amber: #f2b705; --paper: #f3f7f4; --line: #d3e0d6; --ink: #14201a; --mute: #4f6056;
+  background: var(--paper); color: var(--ink);
+}
+.pub h1, .pub h2, .pub h3, .pub .display { font-family: "Bricolage Grotesque", var(--font-sans); letter-spacing: -0.015em; }
+.pub a:focus-visible, .pub button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.btn-amber { @apply inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-bold transition; background: #f2b705; color: #04230f; }
+.btn-amber:hover { background: #ffc81f; }

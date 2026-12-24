@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Star, ArrowRight, BadgeCheck, CalendarCheck, CheckCircle2, ChevronDown, ClipboardList, CreditCard, Hammer, Laptop, Rocket, UserCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Minus, Plus, Star } from 'lucide-react';
 import { post, errMsg } from '../../api.js';
 import { ApiError, Field, Loading, Spinner } from '../../components/ui.jsx';
-import { CourseCard, SectionTitle, catStyle } from '../../components/public.jsx';
+import { SectionTitle, feeText, shortDate } from '../../components/public.jsx';
 
 const FAQ = [
   ['Do I need any experience?', 'Most of our courses start from the basics. The prerequisites for each course are listed on its page — usually just basic computer skills.'],
@@ -23,9 +23,9 @@ function Inquiry({ courses }) {
     e.preventDefault(); setBusy(true);
     try { await post('/public/inquiries', f); setDone(true); } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
   };
-  if (done) return <div className="rounded-2xl bg-white p-10 text-center shadow-xl"><CheckCircle2 className="mx-auto mb-2 text-brand-600" size={40} /><b className="text-lg">Thank you!</b><p className="text-sm text-slate-600">Our team will contact you shortly.</p></div>;
+  if (done) return <div className="rounded-xl bg-white p-10 text-center text-slate-800"><CheckCircle2 className="mx-auto mb-2 text-brand-600" size={40} /><b className="text-lg">Thank you!</b><p className="text-sm text-slate-600">Our team will contact you shortly.</p></div>;
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl bg-white p-6 text-slate-800 shadow-xl">
+    <form onSubmit={submit} className="space-y-3 rounded-xl bg-white p-6 text-slate-800">
       <input className="hidden" tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Your name"><input className="input" required value={f.full_name} onChange={set('full_name')} /></Field>
@@ -39,156 +39,162 @@ function Inquiry({ courses }) {
   );
 }
 
+const STEPS = [
+  ['Apply online', 'Choose your course and fill in the short admission form.'],
+  ['Pay registration', 'EasyPaisa, JazzCash, bank transfer, or at the campus.'],
+  ['Get confirmed', 'We check your payment and send your student login.'],
+  ['Start learning', 'Attend classes and see your fees and attendance in the portal.'],
+];
+
+const PORTAL = [
+  ['Your fees', 'Every invoice and receipt, with what is paid and what is due.'],
+  ['Your attendance', 'Check which classes you were marked present in.'],
+  ['Your certificate', 'Each one has its own number that an employer can check online.'],
+];
+
+function DeskRow({ to, title, note }) {
+  return (
+    <Link to={to} className="group flex items-center justify-between gap-4 px-6 py-4 transition hover:bg-brand-50">
+      <span><span className="display block text-lg font-bold text-[var(--deep)]">{title}</span><span className="block text-sm text-slate-500">{note}</span></span>
+      <ArrowRight size={18} className="shrink-0 text-brand-600 transition group-hover:translate-x-1" />
+    </Link>
+  );
+}
+
 export default function Home() {
   const { info, failed } = useOutletContext();
   const [faq, setFaq] = useState(0);
+  const [cat, setCat] = useState('');
   if (!info) return failed ? <ApiError /> : <Loading />;
   const i = info.institute;
   const cats = [...new Set(info.courses.map((c) => c.category).filter(Boolean))];
-  const featured = info.courses.slice(0, 6);
+  const list = cat ? info.courses.filter((c) => c.category === cat) : info.courses;
   const nextBatch = info.batches[0];
-  const stats = [
-    [info.courses.length, 'Job-ready courses'],
-    [cats.length, 'Skill tracks'],
-    ['60%', 'Hands-on class time'],
-    ['100%', 'Verifiable certificates'],
-  ];
+  const tab = (on) => `shrink-0 border-b-2 px-1 pb-3 text-sm font-semibold transition ${on ? 'border-[var(--amber)] text-[var(--deep)]' : 'border-transparent text-slate-500 hover:text-[var(--deep)]'}`;
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-sky-900 text-white">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-400/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 right-0 h-[28rem] w-[28rem] rounded-full bg-sky-400/20 blur-3xl" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 lg:grid-cols-2 lg:py-24">
+      <section className="bg-[var(--night)] text-white">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 lg:grid-cols-[1.15fr_1fr] lg:py-20">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" /> Admissions open</span>
-            <h1 className="mt-5 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">Learn real digital skills.<br /><span className="bg-gradient-to-r from-emerald-300 to-sky-300 bg-clip-text text-transparent">Get hired or start freelancing.</span></h1>
-            <p className="mt-5 max-w-xl text-lg text-emerald-50/90">{i.institute_name} teaches practical, project-based courses — from web development and design to AI tools, e-commerce and freelancing.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/apply" className="btn-primary !bg-white !px-6 !py-3 !text-emerald-800 hover:!bg-emerald-50">Apply online <ArrowRight size={16} /></Link>
-              <Link to="/courses" className="btn-ghost !border-white/30 !bg-white/10 !px-6 !py-3 !text-white hover:!bg-white/20">Explore courses</Link>
+            <h1 className="text-5xl font-extrabold leading-[1.02] sm:text-6xl lg:text-7xl">Learn a skill,<br /><span className="text-[var(--amber)]">build your future.</span></h1>
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-emerald-50/80">{info.courses.length} practical courses in web development, design, e-commerce, AI tools and freelancing, taught at {i.institute_name}.</p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <Link to="/apply" className="btn-amber">Apply for admission</Link>
+              <a href="#courses" onClick={(e) => { e.preventDefault(); document.getElementById('courses').scrollIntoView({ behavior: 'smooth' }); }} className="text-sm font-semibold text-white underline decoration-white/30 underline-offset-8 hover:decoration-[var(--amber)]">See all courses</a>
             </div>
+            {i.institute_city && <p className="mt-10 border-t border-white/15 pt-5 text-sm text-emerald-50/70">{i.institute_city} · Monday to Saturday, 9:00 AM – 6:00 PM</p>}
           </div>
-          <div className="relative mx-auto w-full max-w-md">
-            <div className="rounded-3xl border border-white/15 bg-white/10 p-6 shadow-2xl backdrop-blur">
-              <div className="text-xs font-semibold uppercase tracking-widest text-emerald-200">{nextBatch ? 'Next batch' : 'Join the next batch'}</div>
-              <div className="mt-1 text-2xl font-bold">{nextBatch ? nextBatch.name : 'Seats are filling up'}</div>
-              {nextBatch && <div className="mt-1 text-sm text-emerald-50/80">{nextBatch.schedule}{nextBatch.start_date ? ` · starts ${new Date(nextBatch.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : ''}</div>}
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                {stats.map(([n, l]) => <div key={l} className="rounded-2xl bg-white/10 p-4"><div className="text-3xl font-extrabold">{n}</div><div className="text-xs text-emerald-50/80">{l}</div></div>)}
+          <div className="overflow-hidden rounded-xl bg-white text-slate-800">
+            <div className="border-b-4 border-[var(--amber)] px-6 py-4 text-sm font-semibold text-slate-600">What would you like to do?</div>
+            <div className="divide-y divide-[var(--line)]">
+              <DeskRow to="/apply" title="Apply for a course" note="Fill in the admission form online" />
+              <DeskRow to="/track" title="Track my application" note="See where your admission stands" />
+              <DeskRow to="/login" title="Sign in to the portal" note="Fees, receipts and attendance" />
+              <DeskRow to="/verify" title="Verify a certificate" note="Check a certificate number" />
+            </div>
+            {nextBatch && (
+              <div className="border-t border-[var(--line)] bg-brand-50 px-6 py-4 text-sm">
+                <b className="text-[var(--deep)]">Next batch: {nextBatch.name}</b>
+                <span className="block text-slate-600">{[nextBatch.schedule, nextBatch.start_date && `starts ${shortDate(nextBatch.start_date)}`].filter(Boolean).join(' · ')}</span>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Tracks */}
-      <section className="mx-auto max-w-6xl px-4 py-14">
-        <SectionTitle center eyebrow="Skill tracks" title="Pick a path that fits your goal" sub="Every track ends with a portfolio of real projects you can show to clients and employers." />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {cats.map((cat) => {
-            const [Icon, grad] = catStyle(cat);
-            const list = info.courses.filter((c) => c.category === cat);
-            return (
-              <Link key={cat} to={`/courses?category=${encodeURIComponent(cat)}`} className="group flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-500 hover:shadow-lg">
-                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${grad} text-white`}><Icon size={22} /></span>
-                <div><div className="font-bold text-slate-900">{cat}</div><div className="mt-0.5 text-sm text-slate-500">{list.length} course{list.length > 1 ? 's' : ''}: {list.slice(0, 2).map((c) => c.name.split(' (')[0]).join(', ')}{list.length > 2 ? '…' : ''}</div></div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Featured courses */}
-      <section className="bg-slate-50 py-14">
-        <div className="mx-auto max-w-6xl px-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <SectionTitle eyebrow="Courses" title="Popular courses" sub="Practical curriculum, experienced mentors, real projects." />
-            <Link to="/courses" className="mb-8 flex items-center gap-1 text-sm font-semibold text-brand-700">View all {info.courses.length} courses <ArrowRight size={15} /></Link>
-          </div>
-          {featured.length === 0 ? <p className="text-slate-500">Courses will be announced soon.</p> : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{featured.map((c) => <CourseCard key={c.id} c={c} batches={info.batches} />)}</div>
-          )}
-        </div>
-      </section>
-
-      {/* Why us */}
-      <section className="mx-auto max-w-6xl px-4 py-14">
-        <SectionTitle center eyebrow="Why us" title="Learn by building, not by watching" />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            [Hammer, 'Project-based', 'Every module ends with a practical task. Classes are 20% concepts, 60% hands-on practice and 20% review.'],
-            [Laptop, 'Beginner friendly', 'Start from zero. Each course lists exactly what you need before you begin.'],
-            [CreditCard, 'Easy instalments', 'Pay a small registration fee, then the rest in monthly instalments with proper receipts.'],
-            [BadgeCheck, 'Verified certificates', 'Every certificate has a unique number that employers can verify online.'],
-          ].map(([Icon, t, d]) => (
-            <div key={t} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={22} /></span>
-              <div className="font-bold text-slate-900">{t}</div><p className="mt-1 text-sm text-slate-600">{d}</p>
+      <section id="courses" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16">
+        <SectionTitle title="Courses" sub="Open a course to see its modules, what you need before joining and upcoming batches." />
+        {info.courses.length === 0 ? <p className="text-slate-500">Courses will be announced soon.</p> : (
+          <>
+            <div className="flex gap-6 overflow-x-auto border-b border-[var(--line)]">
+              <button className={tab(!cat)} onClick={() => setCat('')}>All ({info.courses.length})</button>
+              {cats.map((c) => <button key={c} className={tab(cat === c)} onClick={() => setCat(c)}>{c}</button>)}
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* How admission works */}
-      <section className="bg-gradient-to-br from-emerald-50 to-sky-50 py-14">
-        <div className="mx-auto max-w-6xl px-4">
-          <SectionTitle center eyebrow="Admission" title="Join in four simple steps" />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              [ClipboardList, 'Apply online', 'Choose your course and fill the short admission form.'],
-              [CreditCard, 'Pay registration', 'EasyPaisa, JazzCash, bank transfer, or at campus.'],
-              [UserCheck, 'Get confirmed', 'We verify your payment and send your student login.'],
-              [Rocket, 'Start learning', 'Attend classes, track fees and attendance in your portal.'],
-            ].map(([Icon, t, d], n) => (
-              <div key={t} className="relative rounded-2xl bg-white p-6 shadow-sm">
-                <span className="absolute right-4 top-3 text-5xl font-black text-slate-100">{n + 1}</span>
-                <span className="relative mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-sky-600 text-white"><Icon size={21} /></span>
-                <div className="relative font-bold text-slate-900">{t}</div><p className="relative mt-1 text-sm text-slate-600">{d}</p>
+            <div className="mt-6 overflow-hidden rounded-xl border border-[var(--line)] bg-white">
+              <div className="hidden grid-cols-[1fr_11rem_7rem_9rem_1.5rem] gap-4 border-b border-[var(--line)] px-6 py-3 text-xs font-semibold text-slate-500 md:grid">
+                <span>Course</span><span>Level</span><span>Duration</span><span>Fee</span><span />
               </div>
+              <ul className="divide-y divide-[var(--line)]">
+                {list.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/courses/${c.id}`} className="group grid grid-cols-[1fr_1.5rem] items-center gap-x-4 gap-y-1 px-5 py-4 transition hover:bg-brand-50 md:grid-cols-[1fr_11rem_7rem_9rem_1.5rem] md:px-6">
+                      <span><span className="display block text-lg font-bold leading-snug text-[var(--deep)]">{c.name}</span><span className="block text-sm text-slate-500">{c.tagline}</span></span>
+                      <span className="hidden text-sm text-slate-600 md:block">{c.level}</span>
+                      <span className="hidden text-sm text-slate-600 md:block">{c.duration_weeks ? `${c.duration_weeks} weeks` : '—'}</span>
+                      <span className="hidden text-sm font-semibold text-slate-900 md:block">{feeText(c)}</span>
+                      <ArrowRight size={18} className="text-brand-600 transition group-hover:translate-x-1" />
+                      <span className="col-span-2 text-xs text-slate-600 md:hidden">{[c.level, c.duration_weeks && `${c.duration_weeks} weeks`, feeText(c)].filter(Boolean).join(' · ')}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="border-y border-[var(--line)] bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-16">
+          <SectionTitle title="How admission works" />
+          <ol className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map(([t, d], n) => (
+              <li key={t} className="border-t-2 border-[var(--deep)] pt-4">
+                <span className="display text-4xl font-extrabold text-[var(--amber)]">{n + 1}</span>
+                <h3 className="mt-2 text-lg font-bold text-[var(--deep)]">{t}</h3>
+                <p className="mt-1 text-sm text-slate-600">{d}</p>
+              </li>
             ))}
-          </div>
-          <div className="mt-8 flex flex-wrap justify-center gap-3"><Link to="/apply" className="btn-primary !px-6 !py-3">Start your application</Link><Link to="/track" className="btn-ghost !px-6 !py-3"><CalendarCheck size={16} /> Track an application</Link></div>
+          </ol>
+          <div className="mt-10 flex flex-wrap items-center gap-5"><Link to="/apply" className="btn-primary !px-6 !py-3">Start your application</Link><Link to="/track" className="text-sm font-semibold text-brand-600 underline underline-offset-4">Already applied? Track it</Link></div>
         </div>
       </section>
 
-      {/* Student reviews */}
-      {info?.testimonials?.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 py-14">
-          <SectionTitle center eyebrow="Reviews" title="What our students say" />
+      <section className="mx-auto grid max-w-6xl gap-10 px-4 py-16 lg:grid-cols-2">
+        <div>
+          <SectionTitle title="Your student portal" sub="Once your seat is confirmed you get a login, so you never have to guess where things stand." />
+          <Link to="/login" className="btn-ghost">Sign in</Link>
+        </div>
+        <dl className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
+          {PORTAL.map(([t, d]) => <div key={t} className="grid gap-1 py-5 sm:grid-cols-[11rem_1fr] sm:gap-6"><dt className="display text-lg font-bold text-[var(--deep)]">{t}</dt><dd className="text-slate-600">{d}</dd></div>)}
+        </dl>
+      </section>
+
+      {info.testimonials?.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 pb-16">
+          <SectionTitle title="What our students say" />
           <div className="grid gap-5 md:grid-cols-3">
             {info.testimonials.slice(0, 6).map((t) => (
-              <figure key={t.id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="mb-2 flex gap-0.5 text-amber-400">{Array.from({ length: t.rating }).map((_, n) => <Star key={n} size={16} fill="currentColor" />)}</div>
-                <blockquote className="text-sm text-slate-700">“{t.text}”</blockquote>
-                <figcaption className="mt-3 text-sm font-semibold text-slate-900">{t.name}{t.course && <span className="block text-xs font-normal text-slate-500">{t.course}</span>}</figcaption>
+              <figure key={t.id} className="rounded-xl border border-[var(--line)] bg-white p-6">
+                <div className="mb-2 flex gap-0.5 text-[var(--amber)]">{Array.from({ length: t.rating }).map((_, n) => <Star key={n} size={16} fill="currentColor" />)}</div>
+                <blockquote className="text-slate-700">“{t.text}”</blockquote>
+                <figcaption className="mt-3 text-sm font-semibold text-slate-900">{t.name}{t.course && <span className="block font-normal text-slate-500">{t.course}</span>}</figcaption>
               </figure>
             ))}
           </div>
         </section>
       )}
 
-      {/* FAQ */}
-      <section className="mx-auto max-w-3xl px-4 py-14">
-        <SectionTitle center eyebrow="FAQ" title="Questions we hear often" />
-        <div className="space-y-3">
-          {FAQ.map(([q, a], n) => (
-            <div key={q} className="rounded-xl border border-slate-200 bg-white">
-              <button className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left font-semibold text-slate-900" onClick={() => setFaq(faq === n ? -1 : n)}>{q}<ChevronDown size={18} className={`shrink-0 transition ${faq === n ? 'rotate-180' : ''}`} /></button>
-              {faq === n && <p className="px-5 pb-4 text-sm text-slate-600">{a}</p>}
-            </div>
-          ))}
+      <section className="border-t border-[var(--line)] bg-white">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 lg:grid-cols-[1fr_1.6fr]">
+          <SectionTitle title="Common questions" />
+          <div className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
+            {FAQ.map(([q, a], n) => (
+              <div key={q}>
+                <button aria-expanded={faq === n} className="flex w-full items-center justify-between gap-4 py-5 text-left font-semibold text-[var(--deep)]" onClick={() => setFaq(faq === n ? -1 : n)}>{q}{faq === n ? <Minus size={18} className="shrink-0" /> : <Plus size={18} className="shrink-0" />}</button>
+                {faq === n && <p className="-mt-1 max-w-xl pb-5 text-slate-600">{a}</p>}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Contact CTA */}
-      <section className="bg-gradient-to-br from-emerald-900 to-sky-900 py-16 text-white">
-        <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 lg:grid-cols-2">
+      <section className="bg-[var(--deep)] text-white">
+        <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-16 lg:grid-cols-2">
           <div>
-            <h2 className="text-3xl font-extrabold">Not sure which course to pick?</h2>
-            <p className="mt-3 text-emerald-50/90">Leave your number and a counsellor will call you, answer your questions and suggest the right course for your goals.</p>
-            {i.institute_phone && <p className="mt-4 text-sm text-emerald-100">Or call us: <b>{i.institute_phone}</b></p>}
+            <h2 className="text-3xl font-extrabold sm:text-4xl">Not sure which course to pick?</h2>
+            <p className="mt-4 max-w-md text-emerald-50/80">Leave your number. We will call you, answer your questions and help you choose a course that fits your goal.</p>
+            {i.institute_phone && <p className="mt-8 text-sm text-emerald-50/70">Or call us<a href={`tel:${i.institute_phone.replace(/\s/g, '')}`} className="display mt-1 block text-3xl font-bold text-[var(--amber)]">{i.institute_phone}</a></p>}
           </div>
           <Inquiry courses={info.courses} />
         </div>

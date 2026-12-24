@@ -14,18 +14,18 @@ export default function PublicLayout() {
   const i = info?.institute || {};
   const [open, setOpen] = useState(false);
   useLocation(); // re-render on navigation so the mobile menu state resets below
-  const link = ({ isActive }) => `rounded-lg px-3 py-1.5 text-sm font-medium transition ${isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:text-brand-700'}`;
+  const link = ({ isActive }) => `border-b-2 px-1 py-1 text-sm font-medium transition ${isActive ? 'border-[var(--amber)] text-[var(--deep)]' : 'border-transparent text-slate-600 hover:text-[var(--deep)]'}`;
   return (
-    <div className="flex min-h-screen flex-col bg-white">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <div className="pub flex min-h-screen flex-col">
+      <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <Link to="/" className="flex items-center gap-2 font-bold text-slate-900" onClick={() => setOpen(false)}>
+          <Link to="/" className="display flex items-center gap-2 text-lg font-extrabold text-[var(--deep)]" onClick={() => setOpen(false)}>
             {i.has_logo ? <img src={logoSrc()} alt="" className="h-9 w-auto object-contain" /> : <img src="/icon.svg" alt="" className="h-9 w-9" />}
             <span className="leading-tight">{i.institute_name || 'Pak Skills Hub'}</span>
           </Link>
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className="hidden items-center gap-5 md:flex">
             {LINKS.map(([to, label, end]) => <NavLink key={to} to={to} end={end} className={link}>{label}</NavLink>)}
-            <Link to="/login" className="btn-ghost ml-2 !py-1.5">Login</Link>
+            <Link to="/login" className="ml-3 text-sm font-semibold text-[var(--deep)]">Login</Link>
             <Link to="/apply" className="btn-primary !py-1.5">Apply now</Link>
           </nav>
           <button className="md:hidden" aria-label="Menu" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
@@ -38,15 +38,15 @@ export default function PublicLayout() {
         )}
       </header>
       <main className="flex-1"><Outlet context={{ info, failed }} /></main>
-      <footer className="bg-slate-900 text-sm text-slate-300">
+      <footer className="bg-[var(--night)] text-sm text-emerald-50/75">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
             <div className="flex items-center gap-2 font-bold text-white"><img src="/icon.svg" alt="" className="h-8 w-8" />{i.institute_name}</div>
-            <p className="mt-3 max-w-sm text-slate-400">{i.institute_tagline}</p>
+            <p className="mt-3 max-w-sm">{i.institute_tagline}</p>
           </div>
           <div>
             <div className="mb-3 font-semibold text-white">Explore</div>
-            <ul className="space-y-2"><li><Link className="hover:text-white" to="/courses">All courses</Link></li><li><Link className="hover:text-white" to="/about">About us</Link></li><li><Link className="hover:text-white" to="/apply">Apply online</Link></li><li><Link className="hover:text-white" to="/track">Track application</Link></li><li><Link className="hover:text-white" to="/verify">Verify certificate</Link></li></ul>
+            <ul className="space-y-2"><li><Link className="hover:text-white" to="/courses">All courses</Link></li><li><Link className="hover:text-white" to="/about">About us</Link></li><li><Link className="hover:text-white" to="/apply">Apply online</Link></li><li><Link className="hover:text-white" to="/track">Track application</Link></li><li><Link className="hover:text-white" to="/verify">Verify certificate</Link></li><li><a className="hover:text-white" href="https://pakskillshub.com/">Main website</a></li></ul>
           </div>
           <div>
             <div className="mb-3 font-semibold text-white">Contact</div>
@@ -57,7 +57,7 @@ export default function PublicLayout() {
             </ul>
           </div>
         </div>
-        <div className="border-t border-slate-800 py-4 text-center text-xs text-slate-500">© {new Date().getFullYear()} {i.institute_name}. All rights reserved.</div>
+        <div className="border-t border-white/10 py-4 text-center text-xs text-emerald-50/50">© {new Date().getFullYear()} {i.institute_name}. All rights reserved.</div>
       </footer>
       {waLink(i.institute_phone, 'Assalam o Alaikum, I would like to know about admissions.') && (
         <a href={waLink(i.institute_phone, 'Assalam o Alaikum, I would like to know about admissions.')} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"

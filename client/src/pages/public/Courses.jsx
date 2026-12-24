@@ -15,7 +15,7 @@ export default function Courses() {
   const pick = (c) => (c ? setSp({ category: c }) : setSp({}));
   return (
     <>
-      <section className="bg-gradient-to-br from-emerald-900 to-sky-900 py-14 text-center text-white">
+      <section className="bg-[var(--night)] py-14 text-center text-white">
         <h1 className="text-3xl font-extrabold sm:text-4xl">All courses</h1>
         <p className="mx-auto mt-2 max-w-xl px-4 text-emerald-50/90">Practical, project-based programmes in programming, design, marketing and online income.</p>
       </section>
