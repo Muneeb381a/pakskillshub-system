@@ -35,6 +35,7 @@ function Inquiry({ courses }) {
       </div>
       <Field label="Your question"><textarea className="input" rows={2} value={f.message} onChange={set('message')} /></Field>
       <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Request a call back</button>
+      <p className="text-center text-xs text-slate-500">See how we use your details in our <a className="underline" href="https://pakskillshub.com/privacy/index-en.html" target="_blank" rel="noreferrer">privacy page</a>.</p>
     </form>
   );
 }

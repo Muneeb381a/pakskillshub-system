@@ -46,7 +46,7 @@ export default function PublicLayout() {
           </div>
           <div>
             <div className="mb-3 font-semibold text-white">Explore</div>
-            <ul className="space-y-2"><li><Link className="hover:text-white" to="/courses">All courses</Link></li><li><Link className="hover:text-white" to="/about">About us</Link></li><li><Link className="hover:text-white" to="/apply">Apply online</Link></li><li><Link className="hover:text-white" to="/track">Track application</Link></li><li><Link className="hover:text-white" to="/verify">Verify certificate</Link></li><li><a className="hover:text-white" href="https://pakskillshub.com/">Main website</a></li></ul>
+            <ul className="space-y-2"><li><Link className="hover:text-white" to="/courses">All courses</Link></li><li><Link className="hover:text-white" to="/about">About us</Link></li><li><Link className="hover:text-white" to="/apply">Apply online</Link></li><li><Link className="hover:text-white" to="/track">Track application</Link></li><li><Link className="hover:text-white" to="/verify">Verify certificate</Link></li><li><a className="hover:text-white" href="https://pakskillshub.com/">Main website</a></li><li><a className="hover:text-white" href="https://pakskillshub.com/privacy/index-en.html">Privacy</a></li></ul>
           </div>
           <div>
             <div className="mb-3 font-semibold text-white">Contact</div>

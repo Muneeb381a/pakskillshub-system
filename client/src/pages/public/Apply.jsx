@@ -101,6 +101,7 @@ export default function Apply() {
         )}
       </section>
       <button className="btn-primary w-full !py-3" disabled={busy}>{busy && <Spinner />} Submit application</button>
+      <p className="text-center text-xs text-slate-500">See how we use your details in our <a className="underline" href="https://pakskillshub.com/privacy/index-en.html" target="_blank" rel="noreferrer">privacy page</a>.</p>
     </form>
   );
 }
