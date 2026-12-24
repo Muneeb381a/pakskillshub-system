@@ -10,7 +10,7 @@ export default function AdminLayout() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('pldi_sb') === '1');
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('psh_sb') === '1');
   const [badges, setBadges] = useState({});
   const isStaff = user.role !== 'teacher';
   const refreshKey = pathname === '/app/applications' || pathname === '/app/inquiries';
@@ -25,7 +25,7 @@ export default function AdminLayout() {
   }, [isStaff, refreshKey]);
 
   useEffect(() => setOpen(false), [pathname]);
-  const toggle = () => setCollapsed((c) => { localStorage.setItem('pldi_sb', c ? '0' : '1'); return !c; });
+  const toggle = () => setCollapsed((c) => { localStorage.setItem('psh_sb', c ? '0' : '1'); return !c; });
   const [, title, Icon] = navFor(pathname);
 
   return (
@@ -45,7 +45,7 @@ export default function AdminLayout() {
         <header className="glass-bar no-print sticky top-0 z-30 flex h-16 items-center gap-3 px-4 sm:px-6">
           <button className="rounded-lg p-1.5 text-slate-700 lg:hidden" aria-label="Menu" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-xs text-slate-500"><Icon size={13} /> Purelogics Institute <span className="text-slate-300">/</span></div>
+            <div className="flex items-center gap-1.5 text-xs text-slate-500"><Icon size={13} /> Pak Skills Hub <span className="text-slate-300">/</span></div>
             <div className="truncate text-[15px] font-bold leading-tight text-slate-900">{title}</div>
           </div>
           <div className="hidden items-center gap-2 rounded-lg border border-slate-200/80 bg-white/60 px-3 py-1.5 text-xs font-medium text-slate-600 sm:flex">

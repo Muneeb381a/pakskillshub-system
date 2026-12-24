@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { ChevronsLeft, ChevronsRight, ChevronUp, ExternalLink, GraduationCap, KeyRound, LogOut } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, ChevronUp, ExternalLink, KeyRound, LogOut } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
 import { NAV_GROUPS } from '../nav.js';
 import { Logo } from './tools.jsx';
@@ -50,8 +50,8 @@ export default function Sidebar({ collapsed = false, onToggle, badges = {}, onNa
       )}
       {/* Brand */}
       <div className={`flex h-16 shrink-0 items-center border-b border-white/[0.07] ${collapsed ? 'justify-center' : 'gap-3 px-5'}`}>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-emerald-500 text-white"><Logo className="h-9 w-9 bg-white p-0.5" fallback={<GraduationCap size={19} strokeWidth={2} />} /></span>
-        {!collapsed && <div className="min-w-0 leading-tight"><div className="truncate text-[15px] font-semibold text-white">Purelogics</div><div className="text-[11px] text-slate-400">Digital Institute</div></div>}
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-emerald-500 text-white"><Logo className="h-9 w-9 bg-white p-0.5" fallback={<img src="/icon.svg" alt="" className="h-9 w-9" />} /></span>
+        {!collapsed && <div className="min-w-0 leading-tight"><div className="truncate text-[15px] font-semibold text-white">Pak Skills Hub</div><div className="text-[11px] text-slate-400">Institute</div></div>}
       </div>
 
       {/* Navigation */}

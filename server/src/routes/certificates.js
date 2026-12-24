@@ -1,4 +1,5 @@
 /** Certificates: issue, revoke, list, print data. Public verification lives in public.js. */
+const crypto = require('crypto');
 const express = require('express');
 const { query, tx } = require('../db');
 const { auth } = require('../auth');
@@ -6,6 +7,9 @@ const { audit } = require('../audit');
 const { AppError, wrap, clean, int, isDate, pad, today } = require('../util');
 
 const router = express.Router();
+// Random ending so that nobody can walk through certificate numbers on the public check and read student names.
+const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const certSuffix = () => [...crypto.randomBytes(6)].map((b) => CHARS[b % CHARS.length]).join('');
 const admin = auth('admin');
 
 router.get('/certificates', auth('admin', 'accountant'), wrap(async (req, res) => {
@@ -34,7 +38,7 @@ router.post('/certificates', admin, wrap(async (req, res) => {
       `INSERT INTO certificates (cert_no, student_id, enrollment_id, course_id, grade, issued_on) VALUES ('T' || substr(gen_random_uuid()::text,1,20),$1,$2,$3,$4,$5) RETURNING id`,
       [e.student_id, e.id, e.course_id, grade, issued_on]);
     const { rows: [out] } = await c.query(`UPDATE certificates SET cert_no = $1 WHERE id = $2 RETURNING *`,
-      [`PLDI-C-${new Date().getFullYear()}-${pad(cert.id, 4)}`, cert.id]);
+      [`PSH-C-${new Date().getFullYear()}-${pad(cert.id, 4)}-${certSuffix()}`, cert.id]);
     await c.query(`UPDATE enrollments SET status = 'completed' WHERE id = $1`, [e.id]);
     return out;
   });

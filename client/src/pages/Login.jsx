@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { GraduationCap } from 'lucide-react';
+
 import { useAuth } from '../auth.jsx';
 import { errMsg } from '../api.js';
 import { Field, Spinner } from '../components/ui.jsx';
@@ -23,8 +23,8 @@ export default function Login() {
     <div className="admin-shell flex items-center justify-center p-4">
       <form onSubmit={submit} className="card w-full max-w-sm space-y-4 p-7">
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-600 text-white"><GraduationCap /></div>
-          <h1 className="text-lg font-bold">Purelogics Digital Institute</h1>
+          <img src="/icon.svg" alt="" className="mx-auto mb-3 h-12 w-12" />
+          <h1 className="text-lg font-bold">Pak Skills Hub</h1>
           <p className="text-sm text-slate-500">Staff, teacher &amp; student login</p>
         </div>
         <Field label="Username"><input className="input" autoFocus autoComplete="username" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} /></Field>

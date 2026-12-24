@@ -17,7 +17,7 @@ export default function Track() {
       <h1 className="mb-1 text-2xl font-bold">Track your application</h1>
       <p className="mb-5 text-sm text-slate-500">Enter the tracking code you received and the phone number you applied with.</p>
       <form onSubmit={submit} className="card space-y-3 p-5">
-        <Field label="Tracking code"><input className="input uppercase" placeholder="PLDI-XXXXXX" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
+        <Field label="Tracking code"><input className="input uppercase" placeholder="PSH-XXXXXX" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
         <Field label="Phone number"><input className="input" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
         <button className="btn-primary w-full" disabled={busy || !f.code || !f.phone}>{busy && <Spinner />} Check status</button>
       </form>

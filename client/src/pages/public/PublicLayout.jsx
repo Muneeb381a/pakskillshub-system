@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { GraduationCap, Mail, MapPin, Menu, MessageCircle, Phone, X } from 'lucide-react';
+import { Mail, MapPin, Menu, MessageCircle, Phone, X } from 'lucide-react';
 import { get, logoSrc } from '../../api.js';
 import { waLink } from '../../components/tools.jsx';
 import { useLoad } from '../../components/ui.jsx';
@@ -20,8 +20,8 @@ export default function PublicLayout() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2 font-bold text-slate-900" onClick={() => setOpen(false)}>
-            {i.has_logo ? <img src={logoSrc()} alt="" className="h-9 w-auto object-contain" /> : <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-sky-600 text-white shadow"><GraduationCap size={20} /></span>}
-            <span className="leading-tight">{i.institute_name || 'Purelogics Digital Institute'}</span>
+            {i.has_logo ? <img src={logoSrc()} alt="" className="h-9 w-auto object-contain" /> : <img src="/icon.svg" alt="" className="h-9 w-9" />}
+            <span className="leading-tight">{i.institute_name || 'Pak Skills Hub'}</span>
           </Link>
           <nav className="hidden items-center gap-1 md:flex">
             {LINKS.map(([to, label, end]) => <NavLink key={to} to={to} end={end} className={link}>{label}</NavLink>)}
@@ -41,7 +41,7 @@ export default function PublicLayout() {
       <footer className="bg-slate-900 text-sm text-slate-300">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
-            <div className="flex items-center gap-2 font-bold text-white"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-sky-600"><GraduationCap size={17} /></span>{i.institute_name}</div>
+            <div className="flex items-center gap-2 font-bold text-white"><img src="/icon.svg" alt="" className="h-8 w-8" />{i.institute_name}</div>
             <p className="mt-3 max-w-sm text-slate-400">{i.institute_tagline}</p>
           </div>
           <div>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, GraduationCap } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { get } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Badge, Loading, Table, dt, money, useLoad } from '../components/ui.jsx';
@@ -19,7 +19,7 @@ export default function Portal() {
     <div className="admin-shell">
       <header className="glass-bar sticky top-0 z-30">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2 font-bold"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white"><GraduationCap size={18} /></span>Student portal</div>
+          <div className="flex items-center gap-2 font-bold"><img src="/icon.svg" alt="" className="h-8 w-8" />Student portal</div>
           <div className="flex items-center gap-3 text-sm"><span className="text-slate-500">{user.name}</span><button className="flex items-center gap-1 text-slate-600" onClick={() => { logout(); nav('/login'); }}><LogOut size={15} /> Log out</button></div>
         </div>
       </header>

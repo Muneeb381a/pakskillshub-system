@@ -20,7 +20,7 @@ async function getSetting(c, key, fallback = '') {
 
 /** Create a student record and a portal login. Returns { student, credentials }. */
 async function createStudent(c, d) {
-  const prefix = (await getSetting(c, 'student_no_prefix', 'PLDI')) || 'PLDI';
+  const prefix = (await getSetting(c, 'student_no_prefix', 'PSH')) || 'PSH';
   const { rows: [seq] } = await c.query(`SELECT nextval('student_no_seq') AS n`);
   const studentNo = `${prefix}-${new Date().getFullYear()}-${pad(seq.n, 4)}`;
 
@@ -30,7 +30,7 @@ async function createStudent(c, d) {
     [studentNo, d.full_name, d.father_name, d.gender, d.date_of_birth, d.cnic, d.phone, d.whatsapp, d.email,
      d.city, d.address, d.education, d.occupation]);
 
-  const username = studentNo.toLowerCase();               // e.g. pldi-2026-0001
+  const username = studentNo.toLowerCase();               // e.g. psh-2026-0001
   const password = genPassword();
   await c.query(
     `INSERT INTO users (username, password, name, role, entity_id, must_change_password) VALUES ($1,$2,$3,'student',$4,TRUE)`,

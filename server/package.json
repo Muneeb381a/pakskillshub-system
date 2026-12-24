@@ -1,8 +1,8 @@
 {
-  "name": "purelogics-institute-server",
+  "name": "pak-skills-hub-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Purelogics Digital Institute — API (admissions, students, fees, payroll, expenses)",
+  "description": "Pak Skills Hub — API (admissions, students, fees, payroll, expenses)",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",

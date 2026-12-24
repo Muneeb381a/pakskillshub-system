@@ -8,13 +8,21 @@ const bcrypt = require('bcryptjs');
 const { pool } = require('./db');
 
 const DEFAULT_SETTINGS = {
-  institute_name: 'Purelogics Digital Institute',
+  institute_name: 'Pak Skills Hub',
   institute_tagline: 'Learn real digital skills. Get hired or start freelancing.',
+  institute_phone: '+92 310 1619142',
+  institute_email: '',
+  institute_city: 'Abdullah Pull, Samundri Road, Faisalabad',
+  payment_note: 'Pay the registration fee by bank transfer, JazzCash or EasyPaisa and enter the transaction ID in the form — or choose "Pay at campus".',
+  payment_accounts: '',
+};
+
+/* Databases set up under the old name: update a setting only while it still holds the old default. */
+const OLD_DEFAULTS = {
+  institute_name: 'Purelogics Digital Institute',
   institute_phone: '+92 332 6776725',
   institute_email: 'muzaffar@purelogics.org',
   institute_city: 'Faisalabad, Punjab, Pakistan',
-  payment_note: 'Pay the registration fee by bank transfer, JazzCash or EasyPaisa and enter the transaction ID in the form — or choose "Pay at campus".',
-  payment_accounts: '',
 };
 
 async function main() {
@@ -23,6 +31,10 @@ async function main() {
 
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
     await pool.query(`INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO NOTHING`, [k, v]);
+  }
+
+  for (const [k, old] of Object.entries(OLD_DEFAULTS)) {
+    await pool.query(`UPDATE settings SET value = $3 WHERE key = $1 AND value = $2`, [k, old, DEFAULT_SETTINGS[k]]);
   }
 
   const username = (process.env.ADMIN_USERNAME || 'admin').trim();

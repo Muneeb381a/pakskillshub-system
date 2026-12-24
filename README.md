@@ -1,4 +1,4 @@
-# Purelogics Digital Institute — management system
+# Pak Skills Hub — management system
 
 A standalone system (own database, own login) for running the institute:
 

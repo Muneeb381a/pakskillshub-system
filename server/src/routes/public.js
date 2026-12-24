@@ -19,7 +19,7 @@ const upload = multer({
 const MAGIC = { 'image/jpeg': [0xff, 0xd8, 0xff], 'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/webp': [0x52, 0x49, 0x46, 0x46], 'application/pdf': [0x25, 0x50, 0x44, 0x46] };
 
 const TRACK = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const trackingCode = () => 'PLDI-' + [...crypto.randomBytes(6)].map((b) => TRACK[b % TRACK.length]).join('');
+const trackingCode = () => 'PSH-' + [...crypto.randomBytes(6)].map((b) => TRACK[b % TRACK.length]).join('');
 
 router.get('/info', readLimiter, wrap(async (_req, res) => {
   const { rows: s } = await query(`SELECT key, value FROM settings WHERE key = ANY($1)`,
@@ -69,6 +69,10 @@ router.post('/inquiries', writeLimiter, wrap(async (req, res) => {
   let course_id = null;
   if (b.course_id) {
     const { rows } = await query(`SELECT id FROM courses WHERE id = $1 AND is_active`, [int(b.course_id) || 0]);
+    course_id = rows[0]?.id || null;
+  } else if (b.course_code) {
+    // The marketing website only knows catalogue codes; a lead is kept even if the course is not open yet.
+    const { rows } = await query(`SELECT id FROM courses WHERE code = $1`, [String(b.course_code).slice(0, 20)]);
     course_id = rows[0]?.id || null;
   }
   await query(`INSERT INTO inquiries (full_name, phone, email, city, course_id, message, source) VALUES ($1,$2,$3,$4,$5,$6,'website')`,

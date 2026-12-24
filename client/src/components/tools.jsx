@@ -15,8 +15,8 @@ export function useInfo() {
   return info;
 }
 
-/** The institute logo (only renders if one has been uploaded). */
-export function Logo({ className = 'h-12 w-auto', fallback = null }) {
+/** The uploaded institute logo, or the Pak Skills Hub mark until one is uploaded. */
+export function Logo({ className = 'h-12 w-auto', fallback = <img src="/icon.svg" alt="" className={`object-contain ${className}`} /> }) {
   const info = useInfo();
   if (!info?.institute?.has_logo) return fallback;
   return <img src={logoSrc(logoVersion)} alt="" className={`object-contain ${className}`} />;

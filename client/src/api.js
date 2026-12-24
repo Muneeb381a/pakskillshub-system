@@ -4,7 +4,7 @@ import axios from 'axios';
 const ROOT = String(import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 const api = axios.create({ baseURL: `${ROOT}/api` });
 export const logoSrc = (v = 0) => `${ROOT}/api/public/logo?v=${v}`;
-const KEY = 'pldi_token';
+const KEY = 'psh_token';
 export const getToken = () => localStorage.getItem(KEY);
 export const setToken = (t) => (t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY));
 

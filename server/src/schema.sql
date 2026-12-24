@@ -1,4 +1,4 @@
--- Purelogics Digital Institute — database schema (idempotent; safe to re-run)
+-- Pak Skills Hub — database schema (idempotent; safe to re-run)
 
 CREATE TABLE IF NOT EXISTS settings (
   key   VARCHAR(80) PRIMARY KEY,

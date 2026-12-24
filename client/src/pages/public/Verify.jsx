@@ -21,7 +21,7 @@ export default function Verify() {
       <h1 className="mb-1 text-2xl font-bold">Verify a certificate</h1>
       <p className="mb-5 text-sm text-slate-500">Enter the certificate number printed on the certificate.</p>
       <form onSubmit={(e) => { e.preventDefault(); nav(`/verify/${q.trim()}`); }} className="card space-y-3 p-5">
-        <Field label="Certificate number"><input className="input uppercase" placeholder="PLDI-C-2026-0001" value={q} onChange={(e) => setQ(e.target.value)} /></Field>
+        <Field label="Certificate number"><input className="input uppercase" placeholder="PSH-C-2026-0001-K7M3QD" value={q} onChange={(e) => setQ(e.target.value)} /></Field>
         <button className="btn-primary w-full" disabled={busy || !q.trim()}>{busy && <Spinner />} Verify</button>
       </form>
       {err && <div className="card mt-5 flex items-center gap-3 p-5 text-red-700"><XCircle /> {err}</div>}

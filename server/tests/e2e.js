@@ -170,7 +170,7 @@ const ok = (c, m) => { assert.ok(c, m); pass++; };
     const enr = (x.data.enrollments || [])[0];
     ok(enr, 'student has enrolment');
     x = await call('POST', '/certificates', { enrollment_id: enr.id, grade: 'A' }, T);
-    ok(x.s === 201 && /^PLDI-C-/.test(x.data.cert_no), 'certificate issued');
+    ok(x.s === 201 && /^PSH-C-\d{4}-\d{4,}-[A-Z2-9]{6}$/.test(x.data.cert_no), 'certificate issued');
     const cert = x.data;
     ok((await call('POST', '/certificates', { enrollment_id: enr.id }, T)).s === 409, 'duplicate cert blocked');
     x = await call('GET', `/public/certificates/${cert.cert_no}`);
