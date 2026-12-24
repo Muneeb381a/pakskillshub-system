@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CheckCircle2 } from 'lucide-react';
 import { get, post, errMsg } from '../../api.js';
-import { ApiError, Field, Loading, Spinner, money } from '../../components/ui.jsx';
+import { ApiError, Field, Loading, Spinner } from '../../components/ui.jsx';
 
 const METHODS = [['easypaisa', 'EasyPaisa'], ['jazzcash', 'JazzCash'], ['bank', 'Bank transfer'], ['pay_at_campus', 'Pay at campus']];
 
@@ -12,18 +12,11 @@ export default function Apply() {
   const [sp] = useSearchParams();
   const [f, setF] = useState({
     course_id: sp.get('course') || '', batch_id: '', full_name: '', father_name: '', gender: '', date_of_birth: '', cnic: '', phone: '', whatsapp: '', email: '',
-    city: '', address: '', education: '', occupation: '', how_heard: '', message: '', payment_method: 'easypaisa', payment_amount: '', payment_ref: '', website: '', promo_code: '', referred_by: '',
+    city: '', address: '', education: '', occupation: '', how_heard: '', message: '', payment_method: 'pay_at_campus', payment_amount: '', payment_ref: '', website: '', promo_code: '', referred_by: '',
   });
   const [promo, setPromo] = useState(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
-  // Arriving from a course link (?course=ID): pre-fill the registration amount once courses are loaded.
-  useEffect(() => {
-    if (!info || !f.course_id || f.payment_amount !== '') return;
-    const c = info.courses.find((x) => String(x.id) === String(f.course_id));
-    if (c) setF((p) => ({ ...p, payment_amount: c.registration_fee }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [info]);
   const checkPromo = async () => {
     const code = f.promo_code.trim();
     if (!code) return setPromo(null);
@@ -34,10 +27,7 @@ export default function Apply() {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const course = info.courses.find((c) => String(c.id) === String(f.course_id));
   const batches = info.batches.filter((b) => String(b.course_id) === String(f.course_id));
-  const pickCourse = (e) => {
-    const c = info.courses.find((x) => String(x.id) === e.target.value);
-    setF({ ...f, course_id: e.target.value, batch_id: '', payment_amount: c ? c.registration_fee : '' });
-  };
+  const pickCourse = (e) => setF({ ...f, course_id: e.target.value, batch_id: '' });
 
   const submit = async (e) => {
     e.preventDefault(); setBusy(true);
@@ -69,8 +59,7 @@ export default function Apply() {
           <Field label="Course *"><select className="input" required value={f.course_id} onChange={pickCourse}><option value="">Select a course</option>{info.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
           <Field label="Batch"><select className="input" value={f.batch_id} onChange={set('batch_id')} disabled={!batches.length}><option value="">{batches.length ? 'Any upcoming batch' : 'No open batch yet'}</option>{batches.map((b) => <option key={b.id} value={b.id}>{b.name}{b.schedule ? ` — ${b.schedule}` : ''} ({b.seats_left} seats)</option>)}</select></Field>
         </div>
-        {course && Number(course.fee) <= 0 && <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">Fee details will be shared by our team when they contact you.</p>}
-        {course && Number(course.fee) > 0 && <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">Fee <b>{money(course.fee)}</b> · Registration <b>{money(course.registration_fee)}</b> · {course.installments > 1 ? `Balance in ${course.installments - 1} monthly instalments` : 'Single payment'}</p>}
+        {course && <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">Our team will share the fee details with you. Fees can be paid in instalments.</p>}
       </section>
 
       <section className="card space-y-3 p-5">
@@ -89,7 +78,7 @@ export default function Apply() {
           <Field label="Occupation"><input className="input" value={f.occupation} onChange={set('occupation')} /></Field>
           <Field label="How did you hear about us?"><input className="input" value={f.how_heard} onChange={set('how_heard')} /></Field>
           <Field label="Referred by (name of student / friend)"><input className="input" value={f.referred_by} onChange={set('referred_by')} /></Field>
-          <Field label="Promo code (if you have one)" hint={promo ? (promo.ok ? `Code applied${promo.saving ? ` — you save ${money(promo.saving)}` : ''}` : 'This code is not valid.') : ''}>
+          <Field label="Promo code (if you have one)" hint={promo ? (promo.ok ? 'Code accepted' : 'This code is not valid.') : ''}>
             <input className="input uppercase" value={f.promo_code} onChange={(e) => { setPromo(null); setF({ ...f, promo_code: e.target.value.toUpperCase() }); }} onBlur={checkPromo} /></Field>
         </div>
         <Field label="Address"><input className="input" value={f.address} onChange={set('address')} /></Field>
@@ -98,6 +87,7 @@ export default function Apply() {
 
       <section className="card space-y-3 p-5">
         <h2 className="font-bold">3. Registration payment</h2>
+        <p className="text-sm text-slate-600">If our team has told you the amount and you have already paid, choose how you paid and enter the details. Otherwise keep “Pay at campus”.</p>
         {info.institute.payment_note && <p className="text-sm text-slate-600">{info.institute.payment_note}</p>}
         {info.institute.payment_accounts && <pre className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{info.institute.payment_accounts}</pre>}
         <div className="flex flex-wrap gap-2">

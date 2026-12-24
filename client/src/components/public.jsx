@@ -37,7 +37,7 @@ export function CourseCard({ c, batches = [] }) {
       <div className="mt-4 text-xs text-slate-500">{meta.join('  ·  ')}</div>
       {next && <div className="mt-1 text-xs font-semibold text-brand-600">Next batch {next.start_date ? shortDate(next.start_date) : 'open'} · {next.seats_left} seats</div>}
       <div className="mt-4 flex items-center justify-between border-t border-[var(--line)] pt-4">
-        <span className="font-bold text-slate-900">{feeText(c)}</span>
+        <span className="text-sm text-slate-500">Instalments available</span>
         <span className="flex items-center gap-1 text-sm font-semibold text-brand-600">Details <ArrowRight size={15} className="transition group-hover:translate-x-1" /></span>
       </div>
     </Link>

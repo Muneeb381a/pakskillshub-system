@@ -1,7 +1,7 @@
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, Clock, GraduationCap, Layers } from 'lucide-react';
-import { ApiError, Loading, dt, money } from '../../components/ui.jsx';
-import { catStyle, feeText } from '../../components/public.jsx';
+import { ApiError, Loading, dt } from '../../components/ui.jsx';
+import { catStyle } from '../../components/public.jsx';
 
 export default function CourseDetail() {
   const { id } = useParams();
@@ -11,7 +11,6 @@ export default function CourseDetail() {
   if (!c) return <div className="py-24 text-center"><p className="text-slate-600">This course was not found.</p><Link to="/courses" className="btn-primary mt-4">All courses</Link></div>;
   const [Icon, grad] = catStyle(c.category);
   const batches = info.batches.filter((b) => b.course_id === c.id);
-  const priced = Number(c.fee) > 0;
   return (
     <>
       <section className={`bg-gradient-to-br ${grad} text-white`}>
@@ -45,8 +44,8 @@ export default function CourseDetail() {
         </div>
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg">
-            <div className="text-3xl font-extrabold text-slate-900">{feeText(c)}</div>
-            {priced && <div className="mt-1 text-sm text-slate-500">Registration {money(c.registration_fee)} · {c.installments > 1 ? `balance in ${c.installments - 1} monthly instalments` : 'single payment'}</div>}
+            <div className="text-lg font-extrabold text-slate-900">Fees payable in instalments</div>
+            <div className="mt-1 text-sm text-slate-500">Contact us or apply, and our team will share the fee details.</div>
             <Link to={`/apply?course=${c.id}`} className="btn-primary mt-5 w-full !py-3">Apply for this course</Link>
             <ul className="mt-5 space-y-3 text-sm text-slate-700">
               {c.duration_weeks && <li className="flex items-center gap-3"><Clock size={17} className="text-brand-600" /> {c.duration_weeks} weeks</li>}

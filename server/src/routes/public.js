@@ -26,8 +26,7 @@ router.get('/info', readLimiter, wrap(async (_req, res) => {
     [['institute_name', 'institute_tagline', 'institute_phone', 'institute_email', 'institute_city', 'payment_note', 'payment_accounts']]);
   const settings = Object.fromEntries(s.map((r) => [r.key, r.value]));
   const { rows: courses } = await query(
-    `SELECT id, code, name, tagline, description, category, level, duration_weeks, total_hours, fee, registration_fee,
-            installments, modules, outcomes, prerequisites
+    `SELECT id, code, name, tagline, description, category, level, duration_weeks, total_hours, modules, outcomes, prerequisites
        FROM courses WHERE is_active ORDER BY sort_order, name`);
   const { rows: batches } = await query(
     `SELECT b.id, b.course_id, b.name, b.start_date, b.schedule, b.mode,
@@ -46,15 +45,12 @@ router.get('/logo', readLimiter, wrap(async (_req, res) => {
   res.set('Content-Type', m[1]).set('Cache-Control', 'public, max-age=300').send(Buffer.from(m[2], 'base64'));
 }));
 
-// Check a promo code (so the applicant sees the saving before submitting).
+// Check a promo code. Fees are not published, so no amounts are returned.
 router.get('/promo/:code', readLimiter, wrap(async (req, res) => {
   const { rows: [p] } = await query(`SELECT * FROM promo_codes WHERE code = $1`, [String(req.params.code).toUpperCase().slice(0, 30)]);
   const ok = p && p.is_active && (!p.valid_until || new Date(p.valid_until) >= new Date(new Date().toDateString())) && (p.max_uses == null || p.used < p.max_uses);
   if (!ok) throw new AppError('This promo code is not valid.', 404);
-  let saving = null;
-  const { rows: [c] } = await query(`SELECT fee FROM courses WHERE id = $1`, [int(req.query.course_id) || 0]);
-  if (c) saving = p.kind === 'percent' ? Math.round((Number(c.fee) * Number(p.value)) / 100) : Math.min(Number(p.value), Number(c.fee));
-  res.json({ success: true, data: { code: p.code, kind: p.kind, value: Number(p.value), description: p.description, saving } });
+  res.json({ success: true, data: { code: p.code, kind: p.kind, description: p.description } });
 }));
 
 router.post('/inquiries', writeLimiter, wrap(async (req, res) => {

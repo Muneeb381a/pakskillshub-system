@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { ArrowRight, CheckCircle2, Minus, Plus, Star } from 'lucide-react';
 import { post, errMsg } from '../../api.js';
 import { ApiError, Field, Loading, Spinner } from '../../components/ui.jsx';
-import { SectionTitle, feeText, shortDate } from '../../components/public.jsx';
+import { SectionTitle, shortDate } from '../../components/public.jsx';
 
 const FAQ = [
   ['Do I need any experience?', 'Most of our courses start from the basics. The prerequisites for each course are listed on its page — usually just basic computer skills.'],
@@ -104,7 +104,7 @@ export default function Home() {
       </section>
 
       <section id="courses" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16">
-        <SectionTitle title="Courses" sub="Open a course to see its modules, what you need before joining and upcoming batches." />
+        <SectionTitle title="Courses" sub="Open a course to see its modules, what you need before joining and upcoming batches. Fees can be paid in instalments; ask us for the details." />
         {info.courses.length === 0 ? <p className="text-slate-500">Courses will be announced soon.</p> : (
           <>
             <div className="flex gap-6 overflow-x-auto border-b border-[var(--line)]">
@@ -113,18 +113,17 @@ export default function Home() {
             </div>
             <div className="mt-6 overflow-hidden rounded-xl border border-[var(--line)] bg-white">
               <div className="hidden grid-cols-[1fr_11rem_7rem_9rem_1.5rem] gap-4 border-b border-[var(--line)] px-6 py-3 text-xs font-semibold text-slate-500 md:grid">
-                <span>Course</span><span>Level</span><span>Duration</span><span>Fee</span><span />
+                <span>Course</span><span>Level</span><span>Duration</span><span />
               </div>
               <ul className="divide-y divide-[var(--line)]">
                 {list.map((c) => (
                   <li key={c.id}>
-                    <Link to={`/courses/${c.id}`} className="group grid grid-cols-[1fr_1.5rem] items-center gap-x-4 gap-y-1 px-5 py-4 transition hover:bg-brand-50 md:grid-cols-[1fr_11rem_7rem_9rem_1.5rem] md:px-6">
+                    <Link to={`/courses/${c.id}`} className="group grid grid-cols-[1fr_1.5rem] items-center gap-x-4 gap-y-1 px-5 py-4 transition hover:bg-brand-50 md:grid-cols-[1fr_12rem_8rem_1.5rem] md:px-6">
                       <span><span className="display block text-lg font-bold leading-snug text-[var(--deep)]">{c.name}</span><span className="block text-sm text-slate-500">{c.tagline}</span></span>
                       <span className="hidden text-sm text-slate-600 md:block">{c.level}</span>
                       <span className="hidden text-sm text-slate-600 md:block">{c.duration_weeks ? `${c.duration_weeks} weeks` : '—'}</span>
-                      <span className="hidden text-sm font-semibold text-slate-900 md:block">{feeText(c)}</span>
                       <ArrowRight size={18} className="text-brand-600 transition group-hover:translate-x-1" />
-                      <span className="col-span-2 text-xs text-slate-600 md:hidden">{[c.level, c.duration_weeks && `${c.duration_weeks} weeks`, feeText(c)].filter(Boolean).join(' · ')}</span>
+                      <span className="col-span-2 text-xs text-slate-600 md:hidden">{[c.level, c.duration_weeks && `${c.duration_weeks} weeks`].filter(Boolean).join(' · ')}</span>
                     </Link>
                   </li>
                 ))}
