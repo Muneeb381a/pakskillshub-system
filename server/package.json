@@ -5,6 +5,7 @@
   "description": "Pak Skills Hub — API (admissions, students, fees, payroll, expenses)",
   "main": "src/index.js",
   "scripts": {
+    "build": "echo No build step required",
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "setup": "node src/setup.js",
