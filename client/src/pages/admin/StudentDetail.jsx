@@ -32,6 +32,7 @@ function IdCard({ student, enrollments, onClose }) {
 }
 
 function EnrollModal({ studentId, onClose, onDone }) {
+  const { user } = useAuth();
   const [b] = useLoad(() => get('/batches'));
   const [f, setF] = useState({ batch_id: '', discount: 0 });
   const [busy, setBusy] = useState(false);
@@ -45,7 +46,7 @@ function EnrollModal({ studentId, onClose, onDone }) {
     <Modal title="Enrol in another course" onClose={onClose} footer={<button className="btn-primary" disabled={busy || !f.batch_id} onClick={() => go(full)}>{busy && <Spinner />} {full ? 'Enrol anyway' : 'Enrol'}</button>}>
       <div className="space-y-3">
         <Field label="Batch"><select className="input" value={f.batch_id} onChange={(e) => setF({ ...f, batch_id: e.target.value })}><option value="">Select</option>{(b?.data || []).filter((x) => x.status === 'active').map((x) => <option key={x.id} value={x.id}>{x.name} ({x.enrolled}/{x.capacity})</option>)}</select></Field>
-        <Field label="Discount (Rs)"><input className="input" type="number" min="0" value={f.discount} onChange={(e) => setF({ ...f, discount: e.target.value })} /></Field>
+        {user.role === 'admin' && <Field label="Discount (Rs)"><input className="input" type="number" min="0" value={f.discount} onChange={(e) => setF({ ...f, discount: e.target.value })} /></Field>}
         {full && <p className="rounded bg-amber-50 p-2 text-sm text-amber-800">This batch is full. Press “Enrol anyway” to override.</p>}
       </div>
     </Modal>

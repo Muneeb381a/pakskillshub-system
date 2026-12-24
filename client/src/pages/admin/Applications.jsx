@@ -11,7 +11,7 @@ function ReviewModal({ app, onClose, onDone }) {
   const canApprove = user.role !== 'receptionist';
   const [batches] = useLoad(() => get('/batches', { course_id: app.course_id }));
   const list = (batches?.data || []).filter((b) => b.status === 'active');
-  const [f, setF] = useState({ batch_id: app.batch_id || '', discount: 0, confirm_payment: !!(app.payment_amount > 0 && app.payment_method !== 'pay_at_campus'), payment_amount: app.payment_amount || '', note: '', override_capacity: false });
+  const [f, setF] = useState({ batch_id: app.batch_id || '', discount: 0, confirm_payment: false, payment_amount: app.payment_amount || '', note: '', override_capacity: false });
   const [reject, setReject] = useState('');
   const [mode, setMode] = useState(canApprove ? 'approve' : 'reject');
   const [busy, setBusy] = useState(false);
@@ -60,7 +60,7 @@ function ReviewModal({ app, onClose, onDone }) {
           {!batches ? <Loading /> : (
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Batch *"><select className="input" value={f.batch_id} onChange={set('batch_id')}><option value="">Select batch</option>{list.map((b) => <option key={b.id} value={b.id}>{b.label} — {b.schedule || 'no schedule'} ({b.enrolled}/{b.capacity})</option>)}</select></Field>
-              <Field label="Discount (Rs)"><input className="input" type="number" min="0" value={f.discount} onChange={set('discount')} /></Field>
+              {user.role === 'admin' && <Field label="Discount (Rs)"><input className="input" type="number" min="0" value={f.discount} onChange={set('discount')} /></Field>}
             </div>
           )}
           {!list.length && batches && <p className="text-sm text-amber-700">No active batch for this course yet. Create one in Courses &amp; Batches first.</p>}

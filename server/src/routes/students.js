@@ -90,9 +90,11 @@ router.post('/students/:id/enroll', staff, wrap(async (req, res) => {
     const { rows: [cnt] } = await c.query(`SELECT COUNT(*)::int AS n FROM enrollments WHERE batch_id = $1 AND status = 'active'`, [batch.id]);
     if (cnt.n >= batch.capacity && !b.override_capacity) throw new AppError(`Batch is full (${cnt.n}/${batch.capacity}).`, 409, 'BATCH_FULL');
     const discount = Math.max(0, num(b.discount));
+    if (discount > 0 && req.user.role !== 'admin') throw new AppError('Only the admin can give a discount.', 403, 'FORBIDDEN');
     if (discount > Number(course.fee)) throw new AppError('Discount cannot be more than the course fee.');
     return enrollStudent(c, { studentId: student.id, batch, course, discount });
   });
+  audit(req, 'student.enroll', 'student', int(req.params.id), `batch=${int(b.batch_id)} discount=${Math.max(0, num(b.discount))}`);
   res.status(201).json({ success: true, data: out });
 }));
 

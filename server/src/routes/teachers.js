@@ -122,6 +122,7 @@ router.patch('/payroll/:id', staff, wrap(async (req, res) => {
     if (net < 0) throw new AppError('Deductions are more than the salary.');
     const { rows: [out] } = await c.query(`UPDATE salary_payments SET base=$1,bonus=$2,deductions=$3,net=$4,note=$5 WHERE id=$6 RETURNING *`,
       [base, bonus, deductions, net, b.note !== undefined ? clean(b.note, 300) : sp.note, sp.id]);
+    audit(req, 'payroll.update', 'salary', sp.id, `${sp.month} was: base=${sp.base} bonus=${sp.bonus} deductions=${sp.deductions} | now: base=${base} bonus=${bonus} deductions=${deductions}`);
     return out;
   });
   res.json({ success: true, data: row });

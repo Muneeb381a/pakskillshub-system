@@ -3,7 +3,7 @@ const express = require('express');
 const { query, tx } = require('../db');
 const { auth } = require('../auth');
 const { AppError, wrap, clean, int, num, money, digits, validPhone, validEmail, pickPage, isDate } = require('../util');
-const { createStudent, enrollStudent, recordPayment } = require('../services/people');
+const { createStudent, enrollStudent, recordPayment, guardReference } = require('../services/people');
 const { submitApplication } = require('./public');
 const { audit } = require('../audit');
 
@@ -139,6 +139,8 @@ router.post('/applications/:id/approve', staff, wrap(async (req, res) => {
     if (cnt.n >= batch.capacity && !b.override_capacity) throw new AppError(`Batch is full (${cnt.n}/${batch.capacity}). Increase capacity or confirm override.`, 409, 'BATCH_FULL');
 
     let discount = Math.max(0, num(b.discount));
+    if (discount > 0 && req.user.role !== 'admin') throw new AppError('Only the admin can give a discount.', 403, 'FORBIDDEN');
+    const manualDiscount = discount;
     let promoDiscount = 0;
     if (app.promo_code) {
       const { rows: [pc] } = await c.query(`SELECT * FROM promo_codes WHERE code = $1 FOR UPDATE`, [app.promo_code]);
@@ -156,6 +158,8 @@ router.post('/applications/:id/approve', staff, wrap(async (req, res) => {
     const receipts = [];
     let left = b.confirm_payment ? money(num(b.payment_amount, app.payment_amount || 0)) : 0;
     const method = { bank: 'bank', easypaisa: 'easypaisa', jazzcash: 'jazzcash', pay_at_campus: 'cash' }[app.payment_method] || 'cash';
+    let dupNote = '';
+    if (left > 0.009 && method !== 'cash') dupNote = await guardReference(c, app.payment_ref, req.user.role);
     for (const inv of invoices) {
       if (left <= 0.009) break;
       const due = money(inv.amount - inv.discount);
@@ -168,10 +172,10 @@ router.post('/applications/:id/approve', staff, wrap(async (req, res) => {
     }
     await c.query(`UPDATE applications SET status='approved', student_id=$1, batch_id=$2, review_note=$3, reviewed_by=$4, reviewed_at=NOW() WHERE id=$5`,
       [student.id, batch.id, clean(b.note, 500), req.user.name, app.id]);
-    return { student: { id: student.id, name: student.full_name, student_no: student.student_no }, credentials, enrollment_id: enrollment.id, batch: { id: batch.id, name: batch.name }, invoices, receipts };
+    return { log: `discount=${manualDiscount} promo=${promoDiscount} received=${receipts.reduce((t, r) => t + r.amount, 0)}${dupNote}`, student: { id: student.id, name: student.full_name, student_no: student.student_no }, credentials, enrollment_id: enrollment.id, batch: { id: batch.id, name: batch.name }, invoices, receipts };
   });
-  audit(req, 'application.approve', 'application', int(req.params.id), `${result.student.student_no}`);
-  res.json({ success: true, data: { ...result, promo_discount: undefined } });
+  audit(req, 'application.approve', 'application', int(req.params.id), `${result.student.student_no} ${result.log}`);
+  res.json({ success: true, data: { ...result, log: undefined } });
 }));
 
 module.exports = router;

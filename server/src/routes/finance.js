@@ -3,7 +3,7 @@ const express = require('express');
 const { query, tx } = require('../db');
 const { auth } = require('../auth');
 const { AppError, wrap, clean, int, num, money, pickPage, isDate, ym, invoiceNo, invoiceStatus } = require('../util');
-const { recordPayment } = require('../services/people');
+const { recordPayment, guardReference } = require('../services/people');
 const { audit } = require('../audit');
 
 const router = express.Router();
@@ -48,6 +48,7 @@ router.post('/invoices', staff, wrap(async (req, res) => {
     const { rows: [out] } = await c.query(`UPDATE invoices SET invoice_no = $1 WHERE id = $2 RETURNING *`, [invoiceNo(inv.id), inv.id]);
     return out;
   });
+  audit(req, 'invoice.create', 'invoice', row.id, `${row.invoice_no} amount=${row.amount}`);
   res.status(201).json({ success: true, data: row });
 }));
 
@@ -98,10 +99,15 @@ router.post('/payments', staff, wrap(async (req, res) => {
   const b = req.body || {};
   if (!METHODS.includes(b.method || 'cash')) throw new AppError('Invalid payment method.');
   if (b.paid_on && !isDate(b.paid_on)) throw new AppError('Invalid date.');
-  const out = await tx((c) => recordPayment(c, {
-    invoiceId: int(b.invoice_id) || 0, amount: num(b.amount), method: b.method || 'cash', reference: clean(b.reference, 100),
-    paid_on: b.paid_on || null, received_by: req.user.name, note: clean(b.note, 300),
-  }));
+  let dupNote = '';
+  const out = await tx(async (c) => {
+    if (b.method && b.method !== 'cash') dupNote = await guardReference(c, clean(b.reference, 100), req.user.role);
+    return recordPayment(c, {
+      invoiceId: int(b.invoice_id) || 0, amount: num(b.amount), method: b.method || 'cash', reference: clean(b.reference, 100),
+      paid_on: b.paid_on || null, received_by: req.user.name, note: clean(b.note, 300),
+    });
+  });
+  if (dupNote) audit(req, 'payment.repeat_reference', 'payment', out.payment_id, dupNote.trim());
   res.status(201).json({ success: true, data: out });
 }));
 
@@ -164,21 +170,25 @@ function ledger(path, table, dateCol, labelCol) {
           [f.label, f.title, f.amount, f.date, f.method, f.reference, f.note, req.user.name])
       : await query(`INSERT INTO other_income (source,title,amount,income_date,method,note) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
           [f.label, f.title, f.amount, f.date, f.method, f.note]);
+    audit(req, `${path}.create`, path, row.id, `${f.title} amount=${f.amount} date=${f.date}`);
     res.status(201).json({ success: true, data: row });
   }));
   router.put(`/${path}/:id`, staff, wrap(async (req, res) => {
     const f = fields(req.body || {});
+    const { rows: [old] } = await query(`SELECT title, amount, ${dateCol}::text AS on_date FROM ${table} WHERE id = $1`, [int(req.params.id)]);
     const { rows: [row] } = table === 'expenses'
       ? await query(`UPDATE expenses SET category=$1,title=$2,amount=$3,expense_date=$4,method=$5,reference=$6,note=$7 WHERE id=$8 RETURNING *`,
           [f.label, f.title, f.amount, f.date, f.method, f.reference, f.note, int(req.params.id)])
       : await query(`UPDATE other_income SET source=$1,title=$2,amount=$3,income_date=$4,method=$5,note=$6 WHERE id=$7 RETURNING *`,
           [f.label, f.title, f.amount, f.date, f.method, f.note, int(req.params.id)]);
     if (!row) throw new AppError('Record not found.', 404);
+    audit(req, `${path}.update`, path, row.id, `was: ${old.title} amount=${old.amount} date=${old.on_date} | now: ${f.title} amount=${f.amount} date=${f.date}`);
     res.json({ success: true, data: row });
   }));
   router.delete(`/${path}/:id`, admin, wrap(async (req, res) => {
-    const { rowCount } = await query(`DELETE FROM ${table} WHERE id = $1`, [int(req.params.id)]);
-    if (!rowCount) throw new AppError('Record not found.', 404);
+    const { rows: [old] } = await query(`DELETE FROM ${table} WHERE id = $1 RETURNING title, amount`, [int(req.params.id)]);
+    if (!old) throw new AppError('Record not found.', 404);
+    audit(req, `${path}.delete`, path, int(req.params.id), `${old.title} amount=${old.amount}`);
     res.json({ success: true });
   }));
 }

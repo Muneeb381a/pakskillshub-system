@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../auth.jsx';
+import { setToken } from '../api.js';
 import { post, errMsg } from '../api.js';
 import { Field, Spinner } from '../components/ui.jsx';
 import { homeFor } from '../App.jsx';
@@ -17,7 +18,8 @@ export default function ChangePassword() {
     if (f.new_password !== f.confirm) return toast.error('Passwords do not match.');
     setBusy(true);
     try {
-      await post('/auth/change-password', { current_password: f.current_password, new_password: f.new_password });
+      const r = await post('/auth/change-password', { current_password: f.current_password, new_password: f.new_password });
+      setToken(r.data.token);
       await refresh(); toast.success('Password changed.');
       nav(homeFor(user));
     } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }

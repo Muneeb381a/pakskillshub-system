@@ -296,6 +296,28 @@ const ok = (c, m) => { assert.ok(c, m); pass++; };
     x = await call('GET', '/reports/referrals', null, T);
     ok(x.data.referrers.some((r) => r.name === 'Sara Khan' && r.admitted === 1), 'referral report');
 
+    // security rules
+    await call('POST', '/users', { username: 'acct', name: 'Acct', role: 'accountant' }, T).then(async (u) => {
+      const first = await call('POST', '/auth/login', { username: 'acct', password: u.login.temp_password });
+      const changed = await call('POST', '/auth/change-password', { current_password: u.login.temp_password, new_password: 'Acct#2026xx' }, first.data.token);
+      const AT = changed.data.token;
+      ok((await call('GET', '/auth/me', null, first.data.token)).s === 401, 'old token dies after password change');
+      ok((await call('GET', '/auth/me', null, AT)).s === 200, 'new token works after password change');
+      const st = (await call('GET', '/students', null, AT)).data[0];
+      const bt = (await call('GET', '/batches', null, AT)).data.find((b) => b.status === 'active');
+      ok((await call('POST', `/students/${st.id}/enroll`, { batch_id: bt.id, discount: 100 }, AT)).s === 403, 'accountant cannot give a discount');
+      const inv = (await call('POST', '/invoices', { student_id: st.id, title: 'Extra', amount: 1000 }, AT)).data;
+      ok((await call('POST', '/payments', { invoice_id: inv.id, amount: 100, method: 'easypaisa', reference: 'DUP 123456' }, AT)).s === 201, 'first use of a transaction id');
+      ok((await call('POST', '/payments', { invoice_id: inv.id, amount: 100, method: 'easypaisa', reference: 'dup123456' }, AT)).s === 409, 'repeat transaction id blocked for staff');
+      ok((await call('POST', '/payments', { invoice_id: inv.id, amount: 100, method: 'easypaisa', reference: 'dup123456' }, T)).s === 201, 'admin may repeat it');
+      const ex = (await call('POST', '/expenses', { category: 'Rent', title: 'Office', amount: 500 }, AT)).data;
+      await call('PUT', `/expenses/${ex.id}`, { category: 'Rent', title: 'Office', amount: 50 }, AT);
+      const log = (await call('GET', '/audit', null, T)).data;
+      ok(JSON.stringify(log).includes('expenses.update'), 'expense edit is logged');
+    });
+    for (let i = 0; i < 8; i++) await call('POST', '/auth/login', { username: 'nobody', password: 'x' });
+    ok((await call('POST', '/auth/login', { username: 'nobody', password: 'x' })).s === 429, 'account locks after repeated wrong passwords');
+
     // settings
     x = await call('PUT', '/settings', { institute_phone: '0300 1111111' }, T);
     ok(x.s === 200 && x.data.institute_phone === '0300 1111111', 'settings');

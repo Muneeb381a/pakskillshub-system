@@ -80,6 +80,20 @@ async function enrollStudent(c, { studentId, batch, course, discount = 0 }) {
   return { enrollment: enr, invoices };
 }
 
+/**
+ * A bank / EasyPaisa / JazzCash transaction ID should be used once. Staff are stopped on a repeat;
+ * the admin may go ahead (one transfer paying two fees) and the returned note goes to the audit log.
+ */
+async function guardReference(c, reference, role) {
+  const ref = String(reference || '').replace(/\s+/g, '').toUpperCase();
+  if (ref.length < 4) return '';
+  const { rows: [p] } = await c.query(
+    `SELECT receipt_no FROM payments WHERE NOT is_void AND method <> 'cash' AND upper(regexp_replace(reference, '\\s', '', 'g')) = $1 LIMIT 1`, [ref]);
+  if (!p) return '';
+  if (role !== 'admin') throw new AppError(`This transaction ID is already on receipt ${p.receipt_no}. Ask the admin to check it.`, 409, 'DUPLICATE_REF');
+  return ` repeat-of=${p.receipt_no}`;
+}
+
 /** Record a payment against an invoice (locks the row, validates the balance). */
 async function recordPayment(c, { invoiceId, amount, method = 'cash', reference = null, paid_on = null, received_by = null, note = null }) {
   const { rows: [inv] } = await c.query(`SELECT * FROM invoices WHERE id = $1 FOR UPDATE`, [invoiceId]);
@@ -103,4 +117,4 @@ async function recordPayment(c, { invoiceId, amount, method = 'cash', reference 
   return { payment_id: p.id, receipt_no: rno, amount: pay, invoice_id: inv.id, invoice_no: inv.invoice_no, invoice_status: status };
 }
 
-module.exports = { genPassword, createStudent, enrollStudent, recordPayment, getSetting };
+module.exports = { guardReference, genPassword, createStudent, enrollStudent, recordPayment, getSetting };
