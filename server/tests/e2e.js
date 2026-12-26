@@ -326,6 +326,53 @@ const ok = (c, m) => { assert.ok(c, m); pass++; };
     x = await call('GET', '/api-does-not-exist', null, T);
     ok(x.s === 404, '404 json');
 
+    // lead source and demo classes
+    const demoList = (await call('GET', '/demos', null, T));
+    ok(demoList.s === 200 && /^\d{4}-\d{2}-\d{2}$/.test(demoList.today), 'demo list gives today');
+    ok((await call('POST', '/public/inquiries', { full_name: 'Flyer Visitor', phone: '03331234567', source: 'flyer', demo_date: demoList.tomorrow, demo_time: '3:00 PM' })).s === 201, 'demo booking from a flyer');
+    ok((await call('POST', '/public/inquiries', { full_name: 'Odd Link', phone: '03341234567', source: "x'; drop table users;--", demo_date: 'soon' })).s === 201, 'unknown source and bad date are tolerated');
+    x = await call('GET', '/demos', null, T);
+    const dm = x.data.find((d) => d.full_name === 'Flyer Visitor');
+    ok(dm && dm.demo_date === demoList.tomorrow && dm.demo_time === '3:00 PM', 'booking is on the demo list with its exact day');
+    ok(!x.data.some((d) => d.full_name === 'Odd Link'), 'no demo without a real date');
+    ok((await call('PATCH', `/inquiries/${dm.id}`, { demo_result: 'maybe' }, T)).s === 400, 'bad demo result rejected');
+    x = await call('PATCH', `/inquiries/${dm.id}`, { demo_result: 'attended' }, T);
+    ok(x.s === 200 && x.data.demo_result === 'attended' && x.data.demo_time === '3:00 PM', 'attendance marked, booking kept');
+    x = await call('GET', '/inquiry-sources', null, T);
+    ok(x.data.some((r) => r.source === 'flyer' && r.total === 1) && x.data.every((r) => r.source !== undefined), 'sources are counted');
+    ok((await call('GET', '/demos')).s === 401, 'demo list needs a login');
+
+    // backup and restore
+    ok((await call('GET', '/backup')).s === 401, 'backup needs a login');
+    const raw = await fetch(`${base}/backup`, { headers: { Authorization: `Bearer ${T}` } });
+    const text = await raw.text();
+    const bk = JSON.parse(text);
+    ok(raw.status === 200 && bk.tables.students.length > 0 && bk.tables.users.length > 0 && bk.tables.payments.length > 0, 'backup holds the data');
+    if (pg) {
+      const file = path.join(process.env.TEST_PG_MODULE, 'backup-test.json');
+      fs.writeFileSync(file, text);
+      await pg.createDatabase('restored');
+      const env = { ...process.env, DATABASE_URL: `postgresql://postgres:pw@localhost:${PORT_PG}/restored` };
+      const run = () => spawnSync(process.execPath, [path.join(__dirname, '../src/restore.js'), file], { env, encoding: 'utf8' });
+      const first = run();
+      ok(first.status === 0, 'restore into an empty database: ' + first.stdout + first.stderr);
+      const second = run();
+      ok(second.status !== 0 && /empty database/.test(second.stderr), 'restore refuses a database that has data');
+      const { Client } = require('pg');
+      const c = new Client({ connectionString: env.DATABASE_URL });
+      await c.connect();
+      for (const [t, rows] of Object.entries(bk.tables)) {
+        const { rows: [n] } = await c.query(`SELECT COALESCE(json_agg(x), '[]') AS j FROM ${t} x`);
+        const norm = (list) => JSON.stringify(list.map((r) => JSON.stringify(r)).sort());
+        assert.strictEqual(norm(n.j), norm(rows), 'restored rows differ in ' + t);
+      }
+      ok(true, 'every table came back identical');
+      await c.query(`INSERT INTO inquiries (full_name, phone) VALUES ('After restore', '03001112222')`);
+      ok(true, 'new ids continue after restore');
+      await c.end();
+      fs.rmSync(file);
+    }
+
     console.log(`\nALL ${pass} CHECKS PASSED`);
   } finally {
     server.close();

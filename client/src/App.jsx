@@ -15,6 +15,7 @@ import AdminLayout from './pages/admin/AdminLayout.jsx';
 import Dashboard from './pages/admin/Dashboard.jsx';
 import Applications from './pages/admin/Applications.jsx';
 import Inquiries from './pages/admin/Inquiries.jsx';
+import Demos from './pages/admin/Demos.jsx';
 import Courses from './pages/admin/Courses.jsx';
 import CourseDetailAdmin from './pages/admin/CourseDetailAdmin.jsx';
 import Students from './pages/admin/Students.jsx';
@@ -69,6 +70,7 @@ export default function App() {
         <Route index element={S(<Dashboard />)} />
         <Route path="applications" element={D(<Applications />)} />
         <Route path="inquiries" element={D(<Inquiries />)} />
+        <Route path="demos" element={D(<Demos />)} />
         <Route path="courses" element={D(<Courses />)} />
         <Route path="courses/:id" element={D(<CourseDetailAdmin />)} />
         <Route path="students" element={D(<Students />)} />

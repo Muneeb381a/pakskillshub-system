@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Award, Banknote, CalendarCheck, CalendarDays, ClipboardList, FileText, GraduationCap, History, LayoutDashboard, MessageCircle, Receipt, Settings, Tag, UserCheck, UserSquare2, Users, Vault, Wallet } from 'lucide-react';
+import { BarChart3, BookOpen, Award, Banknote, CalendarCheck, CalendarClock, CalendarDays, ClipboardList, FileText, GraduationCap, History, LayoutDashboard, MessageCircle, Receipt, Settings, Tag, UserCheck, UserSquare2, Users, Vault, Wallet } from 'lucide-react';
 
 const A = 'admin', C = 'accountant', R = 'receptionist', T = 'teacher';
 /** Sidebar structure: [section, [[path, label, Icon, roles, end?], …]] */
@@ -7,6 +7,7 @@ export const NAV_GROUPS = [
   ['Admissions', [
     ['/app/applications', 'Applications', FileText, [A, C, R]],
     ['/app/inquiries', 'Inquiries', MessageCircle, [A, C, R]],
+    ['/app/demos', 'Demo classes', CalendarClock, [A, C, R]],
     ['/app/promos', 'Promo codes', Tag, [A, C]],
   ]],
   ['Academics', [

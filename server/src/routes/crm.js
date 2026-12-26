@@ -13,7 +13,11 @@ const admin = auth('admin');
 const desk = auth('admin', 'accountant', 'receptionist');
 
 const INQ_STATUS = ['new', 'contacted', 'interested', 'converted', 'lost'];
-const SOURCES = ['website', 'walk_in', 'phone', 'whatsapp', 'facebook', 'instagram', 'referral', 'other'];
+const SOURCES = ['website', 'walk_in', 'phone', 'whatsapp', 'facebook', 'instagram', 'referral', 'google', 'youtube', 'tiktok', 'flyer', 'banner', 'other'];
+const DEMO_RESULTS = ['attended', 'missed'];
+const PK_TODAY = `(NOW() AT TIME ZONE 'Asia/Karachi')::date`;
+// dates go out as plain text so no time zone can move them to another day
+const DEMO_DATE = `to_char(i.demo_date, 'YYYY-MM-DD') AS demo_date`;
 
 // ── Inquiries ────────────────────────────────────────────────────────────────
 router.get('/inquiries', desk, wrap(async (req, res) => {
@@ -25,10 +29,26 @@ router.get('/inquiries', desk, wrap(async (req, res) => {
   if (search) { params.push(`%${search}%`); where += ` AND (i.full_name ILIKE $${params.length} OR i.phone ILIKE $${params.length} OR i.email ILIKE $${params.length})`; }
   const { limit, offset } = pickPage(req.query);
   const { rows } = await query(
-    `SELECT i.*, c.name AS course_name FROM inquiries i LEFT JOIN courses c ON c.id = i.course_id
+    `SELECT i.*, ${DEMO_DATE}, c.name AS course_name FROM inquiries i LEFT JOIN courses c ON c.id = i.course_id
       ${where} ORDER BY (i.status = 'new') DESC, i.created_at DESC LIMIT ${limit} OFFSET ${offset}`, params);
   const { rows: [t] } = await query(`SELECT COUNT(*)::int AS c FROM inquiries i ${where}`, params);
   res.json({ success: true, data: rows, total: t.c });
+}));
+
+router.get('/demos', desk, wrap(async (_req, res) => {
+  const { rows } = await query(
+    `SELECT i.id, i.full_name, i.phone, i.status, i.demo_time, i.demo_result, ${DEMO_DATE}, c.name AS course_name
+       FROM inquiries i LEFT JOIN courses c ON c.id = i.course_id
+      WHERE i.demo_date >= ${PK_TODAY} - 14 ORDER BY i.demo_date, i.demo_time, i.id LIMIT 500`);
+  const { rows: [d] } = await query(`SELECT to_char(${PK_TODAY}, 'YYYY-MM-DD') AS today, to_char(${PK_TODAY} + 1, 'YYYY-MM-DD') AS tomorrow`);
+  res.json({ success: true, data: rows, ...d });
+}));
+
+router.get('/inquiry-sources', desk, wrap(async (_req, res) => {
+  const { rows } = await query(
+    `SELECT source, COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'converted')::int AS converted
+       FROM inquiries WHERE created_at > NOW() - INTERVAL '30 days' GROUP BY source ORDER BY total DESC, source`);
+  res.json({ success: true, data: rows });
 }));
 
 router.post('/inquiries', desk, wrap(async (req, res) => {
@@ -49,11 +69,20 @@ router.patch('/inquiries/:id', desk, wrap(async (req, res) => {
   const b = req.body || {};
   if (b.status !== undefined && !INQ_STATUS.includes(b.status)) throw new AppError('Invalid status.');
   if (b.follow_up_date && !isDate(b.follow_up_date)) throw new AppError('Invalid follow-up date.');
+  if (b.source !== undefined && !SOURCES.includes(b.source)) throw new AppError('Invalid source.');
+  if (b.demo_date && !isDate(b.demo_date)) throw new AppError('Invalid demo date.');
+  if (b.demo_result && !DEMO_RESULTS.includes(b.demo_result)) throw new AppError('Invalid demo result.');
   const { rows: [row] } = await query(
     `UPDATE inquiries SET status = COALESCE($1, status),
-       follow_up_date = CASE WHEN $2::boolean THEN $3::date ELSE follow_up_date END, updated_at = NOW()
-     WHERE id = $4 RETURNING *`,
-    [b.status || null, 'follow_up_date' in b, b.follow_up_date || null, int(req.params.id)]);
+       follow_up_date = CASE WHEN $2::boolean THEN $3::date ELSE follow_up_date END,
+       source = COALESCE($4, source),
+       demo_date = CASE WHEN $5::boolean THEN $6::date ELSE demo_date END,
+       demo_time = CASE WHEN $5::boolean THEN $7 ELSE demo_time END,
+       demo_result = CASE WHEN $8::boolean THEN $9 ELSE demo_result END, updated_at = NOW()
+     WHERE id = $10 RETURNING *`,
+    [b.status || null, 'follow_up_date' in b, b.follow_up_date || null, b.source || null,
+      'demo_date' in b, b.demo_date || null, b.demo_date ? clean(b.demo_time, 20) : null,
+      'demo_result' in b, b.demo_result || null, int(req.params.id)]);
   if (!row) throw new AppError('Inquiry not found.', 404);
   res.json({ success: true, data: row });
 }));

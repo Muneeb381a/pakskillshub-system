@@ -55,6 +55,8 @@ router.get('/promo/:code', readLimiter, wrap(async (req, res) => {
   res.json({ success: true, data: { code: p.code, kind: p.kind, description: p.description } });
 }));
 
+const LINK_SOURCES = ['google', 'facebook', 'instagram', 'youtube', 'tiktok', 'whatsapp', 'flyer', 'banner'];
+
 router.post('/inquiries', writeLimiter, wrap(async (req, res) => {
   const b = req.body || {};
   if (b.website) return res.status(201).json({ success: true });            // honeypot
@@ -73,8 +75,11 @@ router.post('/inquiries', writeLimiter, wrap(async (req, res) => {
     const { rows } = await query(`SELECT id FROM courses WHERE code = $1`, [String(b.course_code).slice(0, 20)]);
     course_id = rows[0]?.id || null;
   }
-  await query(`INSERT INTO inquiries (full_name, phone, email, city, course_id, message, source) VALUES ($1,$2,$3,$4,$5,$6,'website')`,
-    [full_name, phone, email, clean(b.city, 100), course_id, clean(b.message, 1000)]);
+  // where the visitor came from (the utm_source of the link they opened); anything else counts as the website
+  const source = LINK_SOURCES.includes(b.source) ? b.source : 'website';
+  const demo_date = isDate(b.demo_date) ? b.demo_date : null;
+  await query(`INSERT INTO inquiries (full_name, phone, email, city, course_id, message, source, demo_date, demo_time) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    [full_name, phone, email, clean(b.city, 100), course_id, clean(b.message, 1000), source, demo_date, demo_date ? clean(b.demo_time, 20) : null]);
   const { rows: [course] } = await query(`SELECT name FROM courses WHERE id = $1`, [course_id]);
   notify.alert('inquiry', { name: full_name, phone, course: course?.name, message: clean(b.message, 1000) });
   res.status(201).json({ success: true, message: 'Thank you! Our team will contact you shortly.' });

@@ -27,6 +27,7 @@ const OLD_DEFAULTS = {
 
 async function main() {
   await pool.query(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+  await pool.query(fs.readFileSync(path.join(__dirname, 'migrate.sql'), 'utf8'));
   console.log('✓ tables ready');
 
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {

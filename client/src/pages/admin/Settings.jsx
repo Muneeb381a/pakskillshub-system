@@ -1,10 +1,34 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { del, get, patch, post, put, errMsg } from '../../api.js';
+import api, { del, get, patch, post, put, errMsg } from '../../api.js';
 import { Logo, refreshInfo, useInfo } from '../../components/tools.jsx';
 import { useAuth } from '../../auth.jsx';
 import { Settings2 } from 'lucide-react';
 import { Badge, CredentialsModal, Field, Loading, Modal, PageHeader, Spinner, Table, dt, useLoad } from '../../components/ui.jsx';
+
+function BackupCard() {
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const res = await api.get('/backup', { responseType: 'blob', timeout: 120000 });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(res.data);
+      a.download = `pakskillshub-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast.success('Backup downloaded');
+    } catch (e) { toast.error(errMsg(e)); }
+    setBusy(false);
+  };
+  return (
+    <div className="card mb-6 p-5">
+      <h2 className="mb-1 font-bold">Database backup</h2>
+      <p className="mb-3 text-sm text-slate-600">Download all students, fees and other records as one file, once a week. Keep it somewhere private: it holds personal details. Uploaded files, such as payment screenshots, are not inside it.</p>
+      <button className="btn-primary" disabled={busy} onClick={download}>{busy && <Spinner />} Download backup</button>
+    </div>
+  );
+}
 
 function LogoCard() {
   const info = useInfo();
@@ -97,6 +121,7 @@ export default function Settings() {
         <button className="btn-primary" disabled={busy} onClick={save}>{busy && <Spinner />} Save settings</button>
         <button className="btn-ghost ml-2" onClick={async () => { try { await post('/settings/test-email'); toast.success('Test email sent. Check your inbox.'); } catch (e) { toast.error(errMsg(e)); } }}>Send test email alert</button>
       </div>
+      <BackupCard />
       <PageHeader title="Staff accounts" subtitle="Admins have full access; accountants handle fees; receptionists handle applications and inquiries only." actions={<button className="btn-primary" onClick={() => setNu({ username: '', name: '', role: 'accountant' })}>+ New staff account</button>} />
       {lu ? <Loading /> : (
         <Table head={['Username', 'Name', 'Role', 'Last login', 'Status', '']}>

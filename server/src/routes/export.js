@@ -34,6 +34,24 @@ const cell = (v) => {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
+/* Everything in the database as one file, for safe keeping. src/restore.js loads it back.
+   It holds personal details and password hashes, so only an administrator can take it. */
+router.get('/backup', auth('admin'), wrap(async (req, res) => {
+  const { rows: tables } = await query(
+    `SELECT table_name AS t FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1`);
+  const parts = [];
+  for (const { t } of tables) {
+    // Postgres writes the JSON itself, so dates and money keep their exact values
+    const { rows: [r] } = await query(`SELECT COALESCE(json_agg(x), '[]')::text AS j FROM "${t}" x`);
+    parts.push(`${JSON.stringify(t)}:${r.j}`);
+  }
+  audit(req, 'backup', 'database', null, `${tables.length} tables`);
+  const day = new Date().toISOString().slice(0, 10);
+  res.set('Content-Type', 'application/json; charset=utf-8').set('Cache-Control', 'no-store')
+    .set('Content-Disposition', `attachment; filename="pakskillshub-backup-${day}.json"`)
+    .send(`{"made_at":${JSON.stringify(new Date().toISOString())},"tables":{${parts.join(',')}}}`);
+}));
+
 router.get('/export/:type', auth('admin', 'accountant', 'receptionist'), wrap(async (req, res) => {
   const d = DATASETS[req.params.type];
   if (!d) throw new AppError('Unknown export.', 404);
