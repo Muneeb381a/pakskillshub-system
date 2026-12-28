@@ -16,6 +16,8 @@ app.use(cors({
   credentials: false,
 }));
 app.use(express.json({ limit: '1mb' }));
+// Express 5 leaves req.body undefined when a request has no body; routes expect an object.
+app.use((req, _res, next) => { req.body ??= {}; next(); });
 
 app.get('/api/health', (_req, res) => res.json({ success: true, status: 'ok' }));
 app.use('/api/public', require('./routes/public'));

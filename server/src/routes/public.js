@@ -1,7 +1,7 @@
 /** Public endpoints (no login): website info, inquiry, admission application, status tracking, certificate check. */
 const crypto = require('crypto');
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const multer = require('multer');
 const { query } = require('../db');
 const { AppError, wrap, clean, int, digits, validPhone, validEmail, isDate } = require('../util');

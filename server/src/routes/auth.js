@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { query } = require('../db');
 const { sign, auth } = require('../auth');
 const { AppError, wrap, clean } = require('../util');

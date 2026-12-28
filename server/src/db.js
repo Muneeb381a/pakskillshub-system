@@ -1,5 +1,5 @@
 const { Pool } = require('pg');
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const url = process.env.DATABASE_URL || '';
 const isLocal = /localhost|127\.0\.0\.1/.test(url);
