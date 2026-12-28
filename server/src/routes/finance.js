@@ -68,6 +68,17 @@ router.patch('/invoices/:id', admin, wrap(async (req, res) => {
   res.json({ success: true, data: row });
 }));
 
+router.patch('/invoices/:id/due-date', staff, wrap(async (req, res) => {
+  const due = req.body?.due_date;
+  if (!isDate(due)) throw new AppError('Choose a valid date.');
+  const { rows: [old] } = await query(`SELECT status, due_date::text AS due FROM invoices WHERE id = $1`, [int(req.params.id)]);
+  if (!old) throw new AppError('Invoice not found.', 404);
+  if (!['unpaid', 'partial'].includes(old.status)) throw new AppError('Only an unpaid invoice can be given a new date.');
+  await query(`UPDATE invoices SET due_date = $1 WHERE id = $2`, [due, int(req.params.id)]);
+  audit(req, 'invoice.due_date', 'invoice', int(req.params.id), `${old.due || '-'} -> ${due}`);
+  res.json({ success: true });
+}));
+
 router.post('/invoices/:id/cancel', admin, wrap(async (req, res) => {
   audit(req, 'invoice.cancel', 'invoice', int(req.params.id));
   const { rows: [inv] } = await query(`SELECT paid FROM invoices WHERE id = $1`, [int(req.params.id)]);

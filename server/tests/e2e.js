@@ -390,6 +390,50 @@ const ok = (c, m) => { assert.ok(c, m); pass++; };
       fs.rmSync(file);
     }
 
+    // instalment plans, due dates and dropping a course
+    {
+      const { dueDates } = require('../src/services/people');
+      ok(dueDates(3, null, Date.UTC(2026, 11, 28)).join() === '2027-01-04,2027-02-10,2027-03-10', 'late-month admission keeps a month between instalments');
+      ok(dueDates(2, null, Date.UTC(2027, 0, 5)).join() === '2027-01-12,2027-02-10', 'early-month admission');
+      const cs = (await call('GET', '/courses', null, T)).data;
+      const bs = (await call('GET', '/batches', null, T)).data.filter((b) => b.status === 'active');
+      const bt = bs[0];
+      const course = cs.find((c) => c.id === bt.course_id);
+      const setFee = (fee, registration_fee) => call('PUT', `/courses/${course.id}`, { ...course, fee, registration_fee, installments: 3 }, T);
+      const profile = async (id) => (await call('GET', `/students/${id}`, null, T)).data;
+      const add = async (name, phone, extra) => (await call('POST', '/students', { full_name: name, phone, batch_id: bt.id, override_capacity: true, ...extra }, T));
+
+      await setFee(10000, 1000);
+      let r = await add('Plan One', '03001110001', { installments: 4, discount: 1001 });
+      ok(r.s === 201, 'student with own number of instalments');
+      let p = await profile(r.data.student.id);
+      const net = (l) => l.filter((i) => i.status !== 'cancelled').reduce((t, i) => t + Number(i.amount) - Number(i.discount), 0);
+      ok(p.invoices.length === 4 && net(p.invoices) === 9999, 'four instalments add up to fee + registration - discount');
+      ok(p.invoices.every((i) => Number.isInteger(Number(i.amount) - Number(i.discount))), 'whole rupees');
+      ok((await add('Bad Count', '03001110002', { installments: 13 })).s === 400, '13 instalments refused');
+
+      const first = p.invoices[0];
+      ok((await call('PATCH', `/invoices/${first.id}/due-date`, { due_date: '2027-05-20' }, T)).s === 200, 'due date changed');
+      ok((await call('PATCH', `/invoices/${first.id}/due-date`, { due_date: 'soon' }, T)).s === 400, 'bad date refused');
+
+      await call('POST', '/payments', { invoice_id: first.id, amount: 500, method: 'cash' }, T);
+      r = await call('PATCH', `/enrollments/${p.enrollments[0].id}`, { status: 'dropped', cancel_unpaid: true }, T);
+      ok(r.s === 200 && r.data.cancelled === 3 && r.data.part_paid === 1, 'dropping cancels untouched instalments only');
+
+      await setFee(0, 0);
+      r = await add('Plan Later', '03001110003');
+      const sid = r.data.student.id;
+      p = await profile(sid);
+      const eid = p.enrollments[0].id;
+      ok(p.invoices.length === 0, 'no fee, no instalments');
+      ok((await call('POST', `/enrollments/${eid}/plan`, {}, T)).s === 400, 'plan needs a course fee');
+      await setFee(9000, 0);
+      ok((await call('POST', `/enrollments/${eid}/plan`, { installments: 2, discount: 1000 }, T)).s === 201, 'plan created afterwards');
+      p = await profile(sid);
+      ok(p.invoices.length === 2 && net(p.invoices) === 8000, 'late plan adds up');
+      ok((await call('POST', `/enrollments/${eid}/plan`, {}, T)).s === 409, 'no second plan');
+    }
+
     console.log(`\nALL ${pass} CHECKS PASSED`);
   } finally {
     server.close();

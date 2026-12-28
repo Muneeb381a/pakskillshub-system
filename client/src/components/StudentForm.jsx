@@ -18,7 +18,7 @@ export default function StudentForm({ student, onClose, onSaved }) {
   const [f, setF] = useState(() => ({
     ...Object.fromEntries([...FIELDS.map(([k]) => k), 'gender', 'address'].map((k) => [k, student?.[k] || ''])),
     date_of_birth: student?.date_of_birth ? new Date(student.date_of_birth).toLocaleDateString('en-CA') : '',
-    status: student?.status || 'active', batch_id: '', discount: 0,
+    status: student?.status || 'active', batch_id: '', discount: 0, installments: '',
   }));
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -50,6 +50,7 @@ export default function StudentForm({ student, onClose, onSaved }) {
         {!adding && <Field label="Status"><select className="input" value={f.status} onChange={set('status')}><option value="active">Active</option><option value="inactive">Inactive</option><option value="graduated">Graduated</option></select></Field>}
         <Field label="Address" className="sm:col-span-2"><input className="input" value={f.address} onChange={set('address')} /></Field>
         {adding && <Field label="Batch" hint="Choosing a batch also creates the fee plan. You can also enrol later."><select className="input" value={f.batch_id} onChange={set('batch_id')}><option value="">Not now</option>{(batches?.data || []).filter((x) => x.status === 'active').map((x) => <option key={x.id} value={x.id}>{x.course_name ? `${x.course_name} — ` : ''}{x.name} ({x.enrolled}/{x.capacity})</option>)}</select></Field>}
+        {adding && f.batch_id && <Field label="Instalments" hint="Leave empty for the course default."><input className="input" type="number" min="1" max="12" placeholder="Course default" value={f.installments} onChange={set('installments')} /></Field>}
         {adding && user.role === 'admin' && <Field label="Discount (Rs)"><input className="input" type="number" min="0" value={f.discount} onChange={set('discount')} /></Field>}
       </div>
     </Modal>

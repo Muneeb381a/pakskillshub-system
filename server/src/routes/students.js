@@ -4,7 +4,7 @@ const { query, tx } = require('../db');
 const { auth } = require('../auth');
 const { AppError, wrap, clean, int, num, digits, validPhone, validEmail, pickPage, isDate, today } = require('../util');
 const { audit } = require('../audit');
-const { createStudent, enrollStudent, genPassword } = require('../services/people');
+const { createStudent, enrollStudent, createFeePlan, genPassword } = require('../services/people');
 
 const router = express.Router();
 const staff = auth('admin', 'accountant');
@@ -96,7 +96,7 @@ router.post('/students', staff, wrap(async (req, res) => {
       if (discount > Number(course.fee)) throw new AppError('Discount cannot be more than the course fee.');
     }
     const { student, credentials } = await createStudent(c, f);
-    if (batch) await enrollStudent(c, { studentId: student.id, batch, course, discount });
+    if (batch) await enrollStudent(c, { studentId: student.id, batch, course, discount, installments: b.installments });
     await c.query(`UPDATE inquiries SET status = 'converted', updated_at = NOW() WHERE phone = $1 AND status NOT IN ('converted','lost')`, [f.phone]);
     return { student: { id: student.id, student_no: student.student_no, full_name: student.full_name }, credentials };
   });
@@ -130,19 +130,52 @@ router.post('/students/:id/enroll', staff, wrap(async (req, res) => {
     const discount = Math.max(0, num(b.discount));
     if (discount > 0 && req.user.role !== 'admin') throw new AppError('Only the admin can give a discount.', 403, 'FORBIDDEN');
     if (discount > Number(course.fee)) throw new AppError('Discount cannot be more than the course fee.');
-    return enrollStudent(c, { studentId: student.id, batch, course, discount });
+    return enrollStudent(c, { studentId: student.id, batch, course, discount, installments: b.installments });
   });
   audit(req, 'student.enroll', 'student', int(req.params.id), `batch=${int(b.batch_id)} discount=${Math.max(0, num(b.discount))}`);
   res.status(201).json({ success: true, data: out });
 }));
 
+// Dropping a student can also cancel the instalments nobody has paid anything towards.
 router.patch('/enrollments/:id', admin, wrap(async (req, res) => {
   const status = req.body?.status;
   if (!['active', 'completed', 'dropped'].includes(status)) throw new AppError('Invalid status.');
-  const { rows: [row] } = await query(
-    `UPDATE enrollments SET status = $1, completed_on = CASE WHEN $1 = 'completed' THEN CURRENT_DATE ELSE NULL END WHERE id = $2 RETURNING *`, [status, int(req.params.id)]);
-  if (!row) throw new AppError('Enrolment not found.', 404);
-  res.json({ success: true, data: row });
+  const out = await tx(async (c) => {
+    const { rows: [row] } = await c.query(
+      `UPDATE enrollments SET status = $1::varchar, completed_on = CASE WHEN $1::varchar = 'completed' THEN CURRENT_DATE ELSE NULL END WHERE id = $2 RETURNING *`, [status, int(req.params.id)]);
+    if (!row) throw new AppError('Enrolment not found.', 404);
+    let cancelled = 0, part_paid = 0;
+    if (status === 'dropped' && req.body?.cancel_unpaid === true) {
+      ({ rowCount: cancelled } = await c.query(`UPDATE invoices SET status = 'cancelled' WHERE enrollment_id = $1 AND status = 'unpaid' AND paid = 0`, [row.id]));
+      ({ rows: [{ n: part_paid }] } = await c.query(`SELECT COUNT(*)::int AS n FROM invoices WHERE enrollment_id = $1 AND status = 'partial'`, [row.id]));
+    }
+    return { ...row, cancelled, part_paid };
+  });
+  audit(req, 'enrollment.status', 'enrollment', out.id, `${status} cancelled=${out.cancelled}`);
+  res.json({ success: true, data: out });
+}));
+
+// Make the instalments for an enrolment that has none (for example the course fee was set afterwards).
+router.post('/enrollments/:id/plan', staff, wrap(async (req, res) => {
+  const b = req.body || {};
+  const asked = b.discount === undefined || b.discount === '' || b.discount === null ? null : Math.max(0, num(b.discount));
+  if (asked > 0 && req.user.role !== 'admin') throw new AppError('Only the admin can give a discount.', 403, 'FORBIDDEN');
+  const invoices = await tx(async (c) => {
+    const { rows: [enr] } = await c.query(`SELECT * FROM enrollments WHERE id = $1 FOR UPDATE`, [int(req.params.id)]);
+    if (!enr) throw new AppError('Enrolment not found.', 404);
+    if (enr.status !== 'active') throw new AppError('This enrolment is not active.');
+    const { rows: [has] } = await c.query(`SELECT 1 FROM invoices WHERE enrollment_id = $1 AND status <> 'cancelled' LIMIT 1`, [enr.id]);
+    if (has) throw new AppError('This enrolment already has instalments.', 409);
+    const { rows: [course] } = await c.query(`SELECT * FROM courses WHERE id = $1`, [enr.course_id]);
+    const { rows: [batch] } = await c.query(`SELECT * FROM batches WHERE id = $1`, [enr.batch_id]);
+    if (!(Number(course.fee) + Number(course.registration_fee) > 0)) throw new AppError('Set the course fee first (Courses & Batches).');
+    const discount = asked ?? Number(enr.discount);
+    if (discount > Number(course.fee)) throw new AppError('Discount cannot be more than the course fee.');
+    await c.query(`UPDATE enrollments SET discount = $1 WHERE id = $2`, [discount, enr.id]);
+    return createFeePlan(c, { enrollment: enr, batch, course, discount, installments: b.installments });
+  });
+  audit(req, 'enrollment.plan', 'enrollment', int(req.params.id), `instalments=${invoices.length}`);
+  res.status(201).json({ success: true, data: invoices });
 }));
 
 router.post('/students/:id/reset-password', admin, wrap(async (req, res) => {

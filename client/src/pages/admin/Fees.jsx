@@ -33,6 +33,22 @@ export function VoucherModal({ id, onClose }) {
   );
 }
 
+export function DueDateModal({ invoice, onClose, onDone }) {
+  const [due, setDue] = useState(invoice.due_date ? new Date(invoice.due_date).toLocaleDateString('en-CA') : '');
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try { await patch(`/invoices/${invoice.id}/due-date`, { due_date: due }); toast.success('Due date changed'); onDone(); }
+    catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Modal title="Change due date" onClose={onClose} footer={<button className="btn-primary" disabled={busy || !due} onClick={save}>{busy && <Spinner />} Save</button>}>
+      <p className="mb-3 text-sm text-slate-600">{invoice.invoice_no} · {invoice.title}</p>
+      <Field label="New due date"><input className="input" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
+    </Modal>
+  );
+}
+
 export function PayModal({ invoice, onClose, onDone }) {
   const [f, setF] = useState({ amount: invoice.balance, method: 'cash', reference: '', paid_on: todayStr(), note: '' });
   const [busy, setBusy] = useState(false);
@@ -90,6 +106,7 @@ export default function Fees() {
   const [rec, setRec] = useState(null);
   const [voidFor, setVoidFor] = useState(null);
   const [vch, setVch] = useState(null);
+  const [dueFor, setDueFor] = useState(null);
   const [reason, setReason] = useState('');
   const reload = () => { reloadI(); reloadP(); };
   const doVoid = async () => {
@@ -115,7 +132,7 @@ export default function Fees() {
             {(inv?.data || []).map((i) => (
               <tr key={i.id}><td className="td text-slate-500">{i.invoice_no}</td><td className="td font-medium">{i.student_name}<div className="text-xs text-slate-400">{i.student_no}</div></td><td className="td">{i.title}</td>
                 <td className={`td ${i.is_overdue ? 'font-semibold text-red-600' : ''}`}>{dt(i.due_date)}</td><td className="td">{money(Number(i.amount) - Number(i.discount))}</td><td className="td">{money(i.paid)}</td><td className="td">{money(i.balance)}</td><td className="td"><Badge>{i.status}</Badge></td>
-                <td className="td whitespace-nowrap text-right">{['unpaid', 'partial'].includes(i.status) && <button className="btn-primary !py-1" onClick={() => setPayFor(i)}>Collect</button>}{i.status !== 'cancelled' && <button className="ml-1 text-xs text-brand-700 underline" onClick={() => setVch(i.id)}>Voucher</button>}{user.role === 'admin' && i.status !== 'cancelled' && <button className="ml-1 text-xs text-slate-500 underline" onClick={() => discount(i)}>Discount</button>}</td></tr>
+                <td className="td whitespace-nowrap text-right">{['unpaid', 'partial'].includes(i.status) && <button className="btn-primary !py-1" onClick={() => setPayFor(i)}>Collect</button>}{i.status !== 'cancelled' && <button className="ml-1 text-xs text-brand-700 underline" onClick={() => setVch(i.id)}>Voucher</button>}{['unpaid', 'partial'].includes(i.status) && <button className="ml-1 text-xs text-slate-500 underline" onClick={() => setDueFor(i)}>Date</button>}{user.role === 'admin' && i.status !== 'cancelled' && <button className="ml-1 text-xs text-slate-500 underline" onClick={() => discount(i)}>Discount</button>}</td></tr>
             ))}
           </Table>
         </>
@@ -133,6 +150,7 @@ export default function Fees() {
       {payFor && <PayModal invoice={payFor} onClose={() => setPayFor(null)} onDone={(pid) => { setPayFor(null); reload(); setRec(pid); }} />}
       {rec && <PaymentReceiptModal id={rec} onClose={() => setRec(null)} />}
       {vch && <VoucherModal id={vch} onClose={() => setVch(null)} />}
+      {dueFor && <DueDateModal invoice={dueFor} onClose={() => setDueFor(null)} onDone={() => { setDueFor(null); reload(); }} />}
       {voidFor && <Modal title="Void payment" onClose={() => setVoidFor(null)} footer={<button className="btn-danger" disabled={!reason.trim()} onClick={doVoid}>Void payment</button>}>
         <Field label="Reason"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></Field></Modal>}
     </>

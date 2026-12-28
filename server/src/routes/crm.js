@@ -182,7 +182,7 @@ router.post('/applications/:id/approve', staff, wrap(async (req, res) => {
     if (discount > Number(course.fee)) throw new AppError('Discount cannot be more than the course fee.');
 
     const { student, credentials } = await createStudent(c, app);
-    const { enrollment, invoices } = await enrollStudent(c, { studentId: student.id, batch, course, discount });
+    const { enrollment, invoices } = await enrollStudent(c, { studentId: student.id, batch, course, discount, installments: b.installments });
 
     const receipts = [];
     let left = b.confirm_payment ? money(num(b.payment_amount, app.payment_amount || 0)) : 0;
