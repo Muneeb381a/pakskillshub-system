@@ -33,6 +33,30 @@ function Notes({ inq, onClose, onChange }) {
   );
 }
 
+function AddInquiry({ onClose, onDone }) {
+  const [courses] = useLoad(() => get('/courses'));
+  const [f, setF] = useState({ full_name: '', phone: '', course_id: '', source: 'walk_in', message: '', follow_up_date: '' });
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const save = async () => {
+    setBusy(true);
+    try { await post('/inquiries', { ...f, course_id: Number(f.course_id) || null, follow_up_date: f.follow_up_date || null }); toast.success('Inquiry added'); onDone(); }
+    catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Modal title="Add inquiry" onClose={onClose} footer={<button className="btn-primary" disabled={busy || !f.full_name.trim() || !f.phone.trim()} onClick={save}>{busy && <Spinner />} Save</button>}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Name *"><input className="input" value={f.full_name} onChange={set('full_name')} /></Field>
+        <Field label="Phone *"><input className="input" placeholder="03XX XXXXXXX" value={f.phone} onChange={set('phone')} /></Field>
+        <Field label="Course"><select className="input" value={f.course_id} onChange={set('course_id')}><option value="">—</option>{(courses?.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+        <Field label="How did they reach you?"><select className="input" value={f.source} onChange={set('source')}>{Object.entries(SOURCES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+        <Field label="Follow-up date"><input type="date" className="input" value={f.follow_up_date} onChange={set('follow_up_date')} /></Field>
+        <Field label="Note"><input className="input" value={f.message} onChange={set('message')} /></Field>
+      </div>
+    </Modal>
+  );
+}
+
 export default function Inquiries() {
   const { user } = useAuth();
   const [status, setStatus] = useState('');
@@ -40,12 +64,13 @@ export default function Inquiries() {
   const [r, loading, reload] = useLoad(() => get('/inquiries', { status: status || undefined, search: search || undefined }), [status, search]);
   const [sources] = useLoad(() => get('/inquiry-sources'), [r]);
   const [sel, setSel] = useState(null);
+  const [adding, setAdding] = useState(false);
   const change = async (id, body) => { try { await patch(`/inquiries/${id}`, body); reload(); } catch (e) { toast.error(errMsg(e)); } };
   const setS = (id, s) => change(id, { status: s });
   const remove = async (id) => { if (!confirm('Delete this inquiry?')) return; try { await del(`/inquiries/${id}`); reload(); } catch (e) { toast.error(errMsg(e)); } };
   return (
     <>
-      <PageHeader title="Inquiries" subtitle="People who asked a question on the website. Follow up and convert them to admissions." actions={<ExportButton type="inquiries" />} />
+      <PageHeader title="Inquiries" subtitle="People who asked on the website, by phone or in person. Follow up and convert them to admissions." actions={<><button className="btn-primary" onClick={() => setAdding(true)}>+ Add inquiry</button><ExportButton type="inquiries" /></>} />
       <div className="mb-3 flex flex-wrap gap-2">
         {['', 'due', ...STATUSES].map((s) => <button key={s} onClick={() => setStatus(s)} className={status === s ? 'btn-primary !py-1.5' : 'btn-ghost !py-1.5'}>{s === '' ? 'All' : s === 'due' ? 'Follow-up due' : s}</button>)}
         <input className="input !w-56" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -69,6 +94,7 @@ export default function Inquiries() {
           ))}
         </Table>
       )}
+      {adding && <AddInquiry onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload(); }} />}
       {sel && <Notes inq={sel} onClose={() => setSel(null)} onChange={reload} />}
     </>
   );

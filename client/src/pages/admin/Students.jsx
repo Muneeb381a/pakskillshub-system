@@ -1,16 +1,22 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { get } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
+import StudentForm from '../../components/StudentForm.jsx';
 import { ExportButton } from '../../components/tools.jsx';
-import { Badge, Loading, PageHeader, Table, dt, money, useLoad } from '../../components/ui.jsx';
+import { Badge, CredentialsModal, Loading, PageHeader, Table, dt, money, useLoad } from '../../components/ui.jsx';
 
 export default function Students() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
-  const [r, loading] = useLoad(() => get('/students', { search: search || undefined, status: status || undefined }), [search, status]);
+  const [r, loading, reload] = useLoad(() => get('/students', { search: search || undefined, status: status || undefined }), [search, status]);
+  const { user } = useAuth();
+  const [adding, setAdding] = useState(false);
+  const [creds, setCreds] = useState(null);
   return (
     <>
-      <PageHeader title="Students" subtitle={r ? `${r.total} students` : ''} />
+      <PageHeader title="Students" subtitle={r ? `${r.total} students` : ''}
+        actions={user.role !== 'receptionist' && <button className="btn-primary" onClick={() => setAdding(true)}>+ Add student</button>} />
       <div className="mb-3 flex flex-wrap gap-2">
         <input className="input !w-64" placeholder="Search name, phone, student no, CNIC" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select className="input !w-40" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="graduated">Graduated</option></select>
@@ -28,6 +34,8 @@ export default function Students() {
           ))}
         </Table>
       )}
+      {adding && <StudentForm onClose={() => setAdding(false)} onSaved={(d) => { setAdding(false); setCreds(d.credentials); reload(); }} />}
+      <CredentialsModal creds={creds} onClose={() => setCreds(null)} title="Student login" />
     </>
   );
 }

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { get, patch, post, errMsg } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import StudentForm from '../../components/StudentForm.jsx';
 import { Badge, CredentialsModal, Field, Loading, Modal, PageHeader, Spinner, Table, dt, money, useLoad } from '../../components/ui.jsx';
 import { PayModal, PaymentReceiptModal, VoucherModal } from './Fees.jsx';
 import { Logo, QR, WhatsAppLink, useInfo } from '../../components/tools.jsx';
@@ -53,6 +54,25 @@ function EnrollModal({ studentId, onClose, onDone }) {
   );
 }
 
+function ChargeModal({ studentId, onClose, onDone }) {
+  const [f, setF] = useState({ title: '', amount: '', due_date: '' });
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try { await post('/invoices', { student_id: Number(studentId), title: f.title, amount: Number(f.amount), due_date: f.due_date || null }); toast.success('Invoice added'); onDone(); }
+    catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Modal title="Add a charge" onClose={onClose} footer={<button className="btn-primary" disabled={busy || !f.title.trim() || !(Number(f.amount) > 0)} onClick={save}>{busy && <Spinner />} Add invoice</button>}>
+      <div className="space-y-3">
+        <Field label="What is it for?"><input className="input" placeholder="Exam fee, ID card, books…" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+        <Field label="Amount (Rs)"><input className="input" type="number" min="1" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
+        <Field label="Due date (optional)"><input className="input" type="date" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} /></Field>
+      </div>
+    </Modal>
+  );
+}
+
 export default function StudentDetail() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -63,6 +83,8 @@ export default function StudentDetail() {
   const [creds, setCreds] = useState(null);
   const [idc, setIdc] = useState(false);
   const [vch, setVch] = useState(null);
+  const [edit, setEdit] = useState(false);
+  const [charge, setCharge] = useState(false);
   if (loading) return <Loading />;
   if (!r?.data) return <p>Student not found.</p>;
   const { student: s, enrollments, invoices, payments, attendance, certificates } = r.data;
@@ -71,13 +93,17 @@ export default function StudentDetail() {
     if (!confirm('Generate a new temporary password for this student?')) return;
     try { const x = await post(`/students/${id}/reset-password`); setCreds({ username: s.student_no.toLowerCase(), password: x.data.password }); } catch (e) { toast.error(errMsg(e)); }
   };
+  const cancel = async (i) => {
+    if (!confirm(`Cancel invoice ${i.invoice_no}? This cannot be undone.`)) return;
+    try { await post(`/invoices/${i.id}/cancel`); toast.success('Invoice cancelled'); reload(); } catch (e) { toast.error(errMsg(e)); }
+  };
   const due = invoices.filter((i) => ['unpaid', 'partial'].includes(i.status)).reduce((t, i) => t + Number(i.amount) - Number(i.discount) - Number(i.paid), 0);
   return (
     <>
       {idc && <IdCard student={s} enrollments={enrollments} onClose={() => setIdc(false)} />}
       {vch && <VoucherModal id={vch} onClose={() => setVch(null)} />}
       <PageHeader title={s.full_name} subtitle={`${s.student_no} · ${s.phone || ''} ${s.email ? '· ' + s.email : ''}`}
-        actions={<><Link to="/app/students" className="btn-ghost">← Students</Link><button className="btn-ghost" onClick={() => setIdc(true)}>ID card</button><WhatsAppLink phone={s.phone} text={`Assalam o Alaikum ${s.full_name}, `} className="btn-ghost" /><button className="btn-ghost" onClick={() => setEnroll(true)}>Enrol in course</button>{user.role === 'admin' && <button className="btn-ghost" onClick={reset}>Reset password</button>}</>} />
+        actions={<><Link to="/app/students" className="btn-ghost">← Students</Link><button className="btn-ghost" onClick={() => setIdc(true)}>ID card</button><WhatsAppLink phone={s.phone} text={`Assalam o Alaikum ${s.full_name}, `} className="btn-ghost" />{user.role !== 'receptionist' && <button className="btn-ghost" onClick={() => setEnroll(true)}>Enrol in course</button>}{user.role !== 'receptionist' && <button className="btn-ghost" onClick={() => setCharge(true)}>Add charge</button>}{user.role === 'admin' && <button className="btn-ghost" onClick={() => setEdit(true)}>Edit</button>}{user.role === 'admin' && <button className="btn-ghost" onClick={reset}>Reset password</button>}</>} />
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <div className="card p-4 text-sm"><div className="text-xs font-semibold uppercase text-slate-500">Profile</div>Father: {s.father_name || '—'}<br />CNIC: {s.cnic || '—'}<br />City: {s.city || '—'}<br />Joined: {dt(s.joined_on)} · <Badge>{s.status}</Badge></div>
         <div className="card p-4"><div className="text-xs font-semibold uppercase text-slate-500">Balance due</div><div className={`text-2xl font-bold ${due > 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(due)}</div></div>
@@ -96,7 +122,7 @@ export default function StudentDetail() {
       <Table head={['Invoice', 'Title', 'Due', 'Amount', 'Paid', 'Status', '']} empty={invoices.length ? null : 'No invoices.'}>
         {invoices.map((i) => (
           <tr key={i.id}><td className="td text-slate-500">{i.invoice_no}</td><td className="td">{i.title}</td><td className="td">{dt(i.due_date)}</td><td className="td">{money(Number(i.amount) - Number(i.discount))}</td><td className="td">{money(i.paid)}</td><td className="td"><Badge>{i.status}</Badge></td>
-            <td className="td text-right">{['unpaid', 'partial'].includes(i.status) && <button className="btn-primary !py-1" onClick={() => setPay({ ...i, student_name: s.full_name, student_no: s.student_no, balance: Number(i.amount) - Number(i.discount) - Number(i.paid) })}>Collect</button>}</td></tr>
+            <td className="td text-right">{['unpaid', 'partial'].includes(i.status) && <button className="btn-primary !py-1" onClick={() => setPay({ ...i, student_name: s.full_name, student_no: s.student_no, balance: Number(i.amount) - Number(i.discount) - Number(i.paid) })}>Collect</button>}{user.role === 'admin' && i.status === 'unpaid' && Number(i.paid) === 0 && <button className="ml-2 text-xs text-red-600" onClick={() => cancel(i)}>Cancel</button>}</td></tr>
         ))}
       </Table>
 
@@ -114,6 +140,8 @@ export default function StudentDetail() {
           {attendance.map((a) => <tr key={a.batch_id}><td className="td font-medium">{a.batch_name}</td><td className="td">{a.present}</td><td className="td">{a.late}</td><td className="td">{a.absent}</td><td className="td">{a.leave}</td><td className="td">{a.total}</td></tr>)}
         </Table></>}
 
+      {edit && <StudentForm student={s} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); reload(); }} />}
+      {charge && <ChargeModal studentId={id} onClose={() => setCharge(false)} onDone={() => { setCharge(false); reload(); }} />}
       {enroll && <EnrollModal studentId={id} onClose={() => setEnroll(false)} onDone={() => { setEnroll(false); reload(); }} />}
       {pay && <PayModal invoice={pay} onClose={() => setPay(null)} onDone={(pid) => { setPay(null); reload(); setRec(pid); }} />}
       {rec && <PaymentReceiptModal id={rec} onClose={() => setRec(null)} />}

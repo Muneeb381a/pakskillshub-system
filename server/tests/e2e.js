@@ -326,6 +326,23 @@ const ok = (c, m) => { assert.ok(c, m); pass++; };
     x = await call('GET', '/api-does-not-exist', null, T);
     ok(x.s === 404, '404 json');
 
+    // students added at the counter
+    {
+      const bt = (await call('GET', '/batches', null, T)).data.find((b) => b.status === 'active');
+      const body = { full_name: 'Counter Student', phone: '0300 7778899', batch_id: bt.id, override_capacity: true };
+      let y = await call('POST', '/students', body, T);
+      ok(y.s === 201 && y.data.credentials.password, 'student added at the counter: ' + (y.message || ''));
+      const sid = y.data.student.id;
+      const prof = (await call('GET', `/students/${sid}`, null, T)).data;
+      ok(prof.enrollments.length === 1 && prof.invoices.length >= 1, 'enrolment and fee plan made');
+      ok((await call('POST', '/students', body, T)).s === 409, 'same phone asks first');
+      y = await call('POST', '/students', { full_name: 'Sibling', phone: '03007778899', allow_duplicate: true }, T);
+      ok(y.s === 201, 'sibling with same phone, no batch');
+      ok((await call('POST', '/students', { full_name: 'No Phone' }, T)).s === 400, 'phone is required');
+      y = await call('PUT', `/students/${sid}`, { full_name: 'Counter Renamed', phone: '03007778899', city: 'Faisalabad' }, T);
+      ok(y.s === 200 && y.data.full_name === 'Counter Renamed' && y.data.city === 'Faisalabad', 'student edited');
+    }
+
     // lead source and demo classes
     const demoList = (await call('GET', '/demos', null, T));
     ok(demoList.s === 200 && /^\d{4}-\d{2}-\d{2}$/.test(demoList.today), 'demo list gives today');

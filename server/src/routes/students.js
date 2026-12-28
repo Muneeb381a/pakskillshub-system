@@ -4,7 +4,7 @@ const { query, tx } = require('../db');
 const { auth } = require('../auth');
 const { AppError, wrap, clean, int, num, digits, validPhone, validEmail, pickPage, isDate, today } = require('../util');
 const { audit } = require('../audit');
-const { enrollStudent, genPassword } = require('../services/people');
+const { createStudent, enrollStudent, genPassword } = require('../services/people');
 
 const router = express.Router();
 const staff = auth('admin', 'accountant');
@@ -60,19 +60,57 @@ router.get('/students/:id', desk, wrap(async (req, res) => {
   res.json({ success: true, data });
 }));
 
-router.put('/students/:id', admin, wrap(async (req, res) => {
-  const b = req.body || {};
+/** Cleaned profile fields, shared by "add student" and "edit student". */
+function studentFields(b) {
   const full_name = clean(b.full_name, 150);
   if (!full_name) throw new AppError('Name is required.');
   const phone = b.phone ? digits(b.phone) : null;
   if (phone && !validPhone(phone)) throw new AppError('Enter a valid phone number.');
   if (!validEmail(clean(b.email, 150))) throw new AppError('Enter a valid email address.');
   if (b.date_of_birth && !isDate(b.date_of_birth)) throw new AppError('Invalid date of birth.');
+  return {
+    full_name, phone, father_name: clean(b.father_name, 150), gender: clean(b.gender, 10), date_of_birth: b.date_of_birth || null,
+    cnic: clean(b.cnic, 20), whatsapp: b.whatsapp ? digits(b.whatsapp) : null, email: clean(b.email, 150), city: clean(b.city, 100),
+    address: clean(b.address, 400), education: clean(b.education, 150), occupation: clean(b.occupation, 150),
+  };
+}
+
+// Add a student at the counter, without an online application. Choosing a batch also creates the fee plan.
+router.post('/students', staff, wrap(async (req, res) => {
+  const b = req.body || {};
+  const f = studentFields(b);
+  if (!f.phone) throw new AppError('Phone number is required.');
+  const discount = Math.max(0, num(b.discount));
+  if (discount > 0 && req.user.role !== 'admin') throw new AppError('Only the admin can give a discount.', 403, 'FORBIDDEN');
+  const out = await tx(async (c) => {
+    // brothers and sisters can share a phone, so this is a question rather than a refusal
+    const { rows: [same] } = await c.query(`SELECT student_no, full_name FROM students WHERE phone = $1 LIMIT 1`, [f.phone]);
+    if (same && !b.allow_duplicate) throw new AppError(`This phone is already on ${same.student_no} (${same.full_name}).`, 409, 'DUPLICATE_PHONE');
+    let batch = null, course = null;
+    if (int(b.batch_id)) {
+      ({ rows: [batch] } = await c.query(`SELECT * FROM batches WHERE id = $1 AND status = 'active' FOR UPDATE`, [int(b.batch_id)]));
+      if (!batch) throw new AppError('Choose an active batch.');
+      ({ rows: [course] } = await c.query(`SELECT * FROM courses WHERE id = $1`, [batch.course_id]));
+      const { rows: [cnt] } = await c.query(`SELECT COUNT(*)::int AS n FROM enrollments WHERE batch_id = $1 AND status = 'active'`, [batch.id]);
+      if (cnt.n >= batch.capacity && !b.override_capacity) throw new AppError(`Batch is full (${cnt.n}/${batch.capacity}).`, 409, 'BATCH_FULL');
+      if (discount > Number(course.fee)) throw new AppError('Discount cannot be more than the course fee.');
+    }
+    const { student, credentials } = await createStudent(c, f);
+    if (batch) await enrollStudent(c, { studentId: student.id, batch, course, discount });
+    await c.query(`UPDATE inquiries SET status = 'converted', updated_at = NOW() WHERE phone = $1 AND status NOT IN ('converted','lost')`, [f.phone]);
+    return { student: { id: student.id, student_no: student.student_no, full_name: student.full_name }, credentials };
+  });
+  audit(req, 'student.create', 'student', out.student.id, `${out.student.student_no} batch=${int(b.batch_id) || '-'} discount=${discount}`);
+  res.status(201).json({ success: true, data: out });
+}));
+
+router.put('/students/:id', admin, wrap(async (req, res) => {
+  const b = req.body || {};
+  const f = studentFields(b);
   const { rows: [row] } = await query(
     `UPDATE students SET full_name=$1,father_name=$2,gender=$3,date_of_birth=$4,cnic=$5,phone=$6,whatsapp=$7,email=$8,city=$9,address=$10,
        education=$11,occupation=$12,status=COALESCE($13,status) WHERE id=$14 RETURNING *`,
-    [full_name, clean(b.father_name, 150), clean(b.gender, 10), b.date_of_birth || null, clean(b.cnic, 20), phone, b.whatsapp ? digits(b.whatsapp) : null,
-     clean(b.email, 150), clean(b.city, 100), clean(b.address, 400), clean(b.education, 150), clean(b.occupation, 150),
+    [f.full_name, f.father_name, f.gender, f.date_of_birth, f.cnic, f.phone, f.whatsapp, f.email, f.city, f.address, f.education, f.occupation,
      ['active', 'inactive', 'graduated'].includes(b.status) ? b.status : null, int(req.params.id)]);
   if (!row) throw new AppError('Student not found.', 404);
   await query(`UPDATE users SET name = $1, is_active = $2 WHERE role = 'student' AND entity_id = $3`, [row.full_name, row.status !== 'inactive', row.id]);

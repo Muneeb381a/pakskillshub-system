@@ -90,7 +90,8 @@ export default function Applications() {
 
   return (
     <>
-      <PageHeader title="Admission applications" subtitle="Review online applications, approve to create the student and fee plan." />
+      <PageHeader title="Admission applications" subtitle="Review online applications, approve to create the student and fee plan."
+        actions={<a className="btn-primary" href="/apply" target="_blank" rel="noreferrer">+ New admission form</a>} />
       <div className="mb-3 flex flex-wrap gap-2">
         {['pending', 'waitlist', 'approved', 'rejected', ''].map((s) => <button key={s} onClick={() => setStatus(s)} className={status === s ? 'btn-primary !py-1.5' : 'btn-ghost !py-1.5'}>{s === 'waitlist' ? 'waiting list' : s || 'All'}</button>)}
         <input className="input !w-56" placeholder="Search name, phone, code" value={search} onChange={(e) => setSearch(e.target.value)} />
